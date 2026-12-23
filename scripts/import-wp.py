@@ -169,7 +169,6 @@ def main():
                 if e.code == 400: break  # past the last page
                 raise
             raw += [(kind, p) for p in batch]
-            if len(batch) < per: break
             n += 1
     ids = {p['id']: path_of(p['link']) for _, p in raw}
     rows, images = [], {}
