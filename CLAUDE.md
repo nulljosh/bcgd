@@ -16,7 +16,7 @@ node build.js && npx wrangler pages deploy . --project-name=bcgd --branch=main -
 
 ## Leads
 
-The booking form inserts into `bcgd_leads` on the shared `spark` Supabase project. RLS is anon INSERT only, so the page can't read anything back. Doorstock's dashboard imports the rows.
+The booking form posts to `https://api.jaybulb.com/rest/bcgd_leads` (jaybulb-api, Cloudflare Worker + D1). Anyone can add a lead, only the owner can read them. Doorstock's dashboard imports the rows.
 
 ## Brand
 
@@ -35,4 +35,4 @@ Fonts: Choice Display (headings, self-hosted in `fonts/`) and Open Sans (body, G
 ## Rules
 
 - No emojis, gradients or drop shadows. Sans-serif only
-- Never apply the heyitsmejosh.com portfolio look here
+- Never apply the jaybulb.com portfolio look here
