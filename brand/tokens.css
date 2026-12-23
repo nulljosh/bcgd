@@ -1,7 +1,7 @@
 /* Best Choice Garage Doors brand tokens.
    --bc-* is the business (the website). It matches bcgaragedoors.ca's own palette.
    --accent* is Doorstock, the stock app, which keeps its own blue.
-   src/web/index.html copies the --bc-* block into its :root; data.test.js checks they match. */
+   index.html copies the --bc-* block into its :root; data.test.js checks they match. */
 :root {
   --bc-teal: #1B5959;
   --bc-deep: #134040;

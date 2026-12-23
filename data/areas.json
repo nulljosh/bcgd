@@ -73,5 +73,20 @@
     "slug": "mission",
     "name": "Mission",
     "blurb": "Garage door repair in Mission, from our base in Langley."
+  },
+  {
+    "slug": "ladner",
+    "name": "Ladner",
+    "blurb": "Repairs across Ladner, from the village to the farms. Same-day and 24/7 emergency service."
+  },
+  {
+    "slug": "tsawwassen",
+    "name": "Tsawwassen",
+    "blurb": "Salt air is hard on springs and cables. We fix doors all over Tsawwassen, same day when we can."
+  },
+  {
+    "slug": "lower-mainland-vancouver",
+    "name": "the Lower Mainland",
+    "blurb": "Based in Langley, on the road from Vancouver to Abbotsford. Same-day and 24/7 emergency service."
   }
 ]

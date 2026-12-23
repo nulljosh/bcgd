@@ -1,0 +1,34 @@
+// Builds the site, then walks it: every internal link, picture and file must exist.
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const { join } = require('node:path');
+const { execFileSync } = require('node:child_process');
+
+execFileSync('node', [join(__dirname, 'build.js')]);
+const DIST = join(__dirname, 'dist');
+const pages = fs.readdirSync(DIST, { recursive: true }).filter(f => f.endsWith('.html')).map(f => [f, fs.readFileSync(join(DIST, f), 'utf8')]);
+const redirects = fs.readFileSync(join(DIST, '_redirects'), 'utf8').split('\n').map(l => l.split(/\s+/)[0]);
+const exists = (p) => redirects.includes(p) || [p, p + 'index.html', p + '.html'].some(f => { try { return fs.statSync(join(DIST, f)).isFile(); } catch { return false; } });
+
+test('no internal link, picture or file is broken', () => {
+  const bad = new Set();
+  for (const [f, h] of pages) for (const [, u] of h.matchAll(/(?:href|src)="(\/(?!\/)[^"#?]*)/g)) if (!exists(decodeURI(u))) bad.add(`${f} -> ${u}`);
+  assert.deepEqual([...bad], []);
+});
+
+test('every address on his site still works on ours', () => {
+  const wp = require('./data/wp.json');
+  assert.deepEqual(wp.map(r => r.path).filter(p => !exists(p)), []);
+});
+
+test('each page has one h1, a title, a description and alt text', () => {
+  for (const [f, h] of pages) {
+    if (/^(brand|support)\//.test(f)) continue;
+    assert.equal((h.match(/<h1[ >]/g) || []).length, 1, `${f} h1`);
+    assert.match(h, /<title>[^<]+<\/title>/, f);
+    assert.match(h, /<meta name="description" content="[^"]+"/, f);
+    assert.doesNotMatch(h, /<img(?![^>]*\balt=)[^>]*>/, `${f} has a picture without alt`);
+    for (const [, j] of h.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) JSON.parse(j);
+  }
+});

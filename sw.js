@@ -1,6 +1,6 @@
 // ponytail: network-first for pages, cache-first for the hashed assets they name.
 // Bump CACHE to evict everything a previous version stored.
-const CACHE = "doorstock-v3";
+const CACHE = "bcgd-v4";
 const FILES = ["/", "/404.html","/index.html","/privacy.html", "/manifest.webmanifest"];
 
 self.addEventListener("install", e => {

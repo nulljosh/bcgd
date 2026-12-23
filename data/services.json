@@ -66,7 +66,7 @@
     "detail": "We replace them and realign the door."
   },
   {
-    "slug": "garage-door-track",
+    "slug": "garage-door-track-repair",
     "name": "Garage Door Track Repair",
     "lead": "Bent or loose track makes the door stick and rub.",
     "signs": [
@@ -130,5 +130,35 @@
       "Rubber is cracked, hardened or torn"
     ],
     "detail": "A new strip seals the gap."
+  },
+  {
+    "slug": "garage-door-torsion-spring-repair",
+    "name": "Garage Door Torsion Spring Repair",
+    "lead": "The spring above the door does the heavy lifting. When it goes, call us before you touch it.",
+    "signs": [
+      "The door feels far too heavy to lift",
+      "A gap in the coil above the door",
+      "The door drops fast or sits crooked"
+    ]
+  },
+  {
+    "slug": "garage-door-cable-replacement",
+    "name": "Garage Door Cable Replacement",
+    "lead": "A frayed or snapped cable can let the door drop. We replace it and rebalance the door.",
+    "signs": [
+      "Broken strands or rust on the cable",
+      "The door hangs lower on one side",
+      "A cable has come off its drum"
+    ]
+  },
+  {
+    "slug": "garage-door-roller-replacement",
+    "name": "Garage Door Roller Replacement",
+    "lead": "Worn rollers make a door loud and shaky. New ones make it glide again.",
+    "signs": [
+      "Grinding or squeaking as it moves",
+      "The door shakes on the way up",
+      "Cracked, chipped or wobbly rollers"
+    ]
   }
 ]

@@ -13,16 +13,18 @@ A redesign of [bcgaragedoors.ca](https://bcgaragedoors.ca), the site for Best Ch
 ## Features
 
 - Call and book buttons on every page, with a booking form that saves the request
-- A page for each of the 12 repairs and 15 cities
+- A page for each of the 15 repairs and 18 areas, plus all 59 blog posts
+- Every address on the current site works here too
 - Plain static HTML, no framework and no packages to install
 
 ## Build
 
-`index.html` is written by hand and holds the styles, header and footer. The service and city pages are made from it and the files in `data/`.
+`index.html` is written by hand and holds the styles, header and footer. Every other page is made from it and the files in `data/`.
 
 ```bash
-node build.js   # rebuild the pages and sitemap.xml
-node --test     # run the tests
+node build.js                  # build the site into dist/
+node --test                    # build it, then check every link
+python3 scripts/import-wp.py   # pull new posts from the current site
 ```
 
 ## Related
