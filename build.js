@@ -14,15 +14,25 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
-const OUT = join(ROOT, 'dist');
-// Where this copy lives, and the real site. On the day we switch, set SITE to
-// REAL: every canonical, the sitemap and the structured data follow.
-const SITE = 'https://bcgd.jaybulb.com';
+// Where this copy lives, and the real site. `SITE=https://bcgaragedoors.ca node
+// build.js` makes the version for switch day in dist-switch/: every canonical,
+// the sitemap and the structured data follow, and his Google tags come on.
 const REAL = 'https://bcgaragedoors.ca';
+const SITE = process.env.SITE || 'https://bcgd.jaybulb.com';
+const LIVE = SITE === REAL;
+const OUT = join(ROOT, LIVE ? 'dist-switch' : 'dist');
 
 const read = (f) => readFileSync(join(ROOT, f), 'utf8');
 const json = (f) => JSON.parse(read(f));
-const index = read('index.html').replaceAll('https://bcgd.jaybulb.com', SITE);
+// His tags, down to the two that do something. The GTM container holds his Google
+// Ads tag and counts a lead on /thank-you/; the G- tag is Analytics. His site also
+// loads two empty containers and a second copy of Analytics.
+const TAGS = LIVE ? `<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s);j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i;f.parentNode.insertBefore(j,f)})(window,document,'script','dataLayer','GTM-T2JQX798')</script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-QBFJZW8VSF"></script>
+  <script>function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-QBFJZW8VSF')</script>
+  <meta name="google-site-verification" content="rdOGs-nuNUaa12dNhqzukxDfrxuHlgBTXZvTjSaxldE">
+  ` : '';
+const index = read('index.html').replaceAll('https://bcgd.jaybulb.com', SITE).replace('<link rel="manifest"', () => `${TAGS}<link rel="manifest"`);
 const services = json('data/services.json');
 const areas = json('data/areas.json');
 const wp = new Map(json('data/wp.json').map(r => [r.path, r]));
@@ -34,6 +44,7 @@ for (const f of ['brand', 'files', 'fonts', 'img', 'icon.svg', 'icon-192.png', '
   cpSync(join(ROOT, f), join(OUT, f), { recursive: true });
 }
 writeFileSync(join(OUT, 'index.html'), index);
+if (LIVE) cpSync(join(ROOT, 'switch.htaccess'), join(OUT, '.htaccess'));
 
 function slice(start, end, label) {
   const a = index.indexOf(start);
@@ -59,7 +70,7 @@ const BUTTONS = rootRelative(slice('<div class="sx-btns">', '</div>', 'buttons')
 const FORM = slice('<div class="booking-form">', '<!-- FAQ -->', 'booking form').split('</form>')[0] + '</form></div>';
 const INFO = slice('<dl class="sx-info">', '</dl>', 'contact details') + '</dl>';
 const MAP = slice('<iframe class="sx-map"', '</iframe>', 'map') + '</iframe>';
-const HEADTAGS = slice('<link rel="manifest"', '</head>', 'head tags');
+const HEADTAGS = TAGS + slice('<link rel="manifest"', '</head>', 'head tags');
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const text = (h) => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
@@ -91,7 +102,7 @@ const paths = ['/'];
 
 // source: this page carries his words, so until the switch Google is told his
 // page is the original and ours never competes with it.
-function page({ path, title, description, h1, lead = '', eyebrow = '', trail = [], image, jsonLd = {}, body, source = false, noindex = false }) {
+function page({ path, title, description, h1, lead = '', eyebrow = '', trail = [], image, jsonLd = {}, body, source = false, noindex = false, phone }) {
   const url = SITE + path;
   const canonical = (source ? REAL : SITE) + path;
   if (canonical === url && !noindex) paths.push(path);
@@ -146,9 +157,10 @@ ${FOOTER}
 </body>
 </html>
 `;
+  const out = phone ? html.replaceAll('6042400180', phone.replace(/\D/g, '')).replaceAll('(604) 240-0180', phone) : html;
   const file = join(OUT, path.endsWith('/') ? `${path}index.html` : path.replace(/(\.html)?$/, '.html'));
   mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, html);
+  writeFileSync(file, out);
 }
 
 // One of his pages in our layout. Extra parts go above or below his words.
@@ -217,6 +229,33 @@ his('/contact/', {
 });
 his('/thank-you/', { noindex: true });
 
+// Where his Google ads land. Hidden from search, like his, with the ad line's own
+// number so he can still tell which calls came from ads. The words are his.
+page({
+  path: '/lp/garage-door-repair-services/', noindex: true, phone: '(604) 256-6841',
+  title: 'Fast & Reliable Garage Door Repair in Metro Vancouver | Best Choice Garage Doors',
+  description: 'Same-day and 24/7 garage door repair in Metro Vancouver and the Fraser Valley. $20 off springs. Call (604) 240-0180.',
+  h1: '#1 Fast, Local Garage Door Repair & Emergency Service',
+  lead: 'Over 30 years of trusted service in Metro Vancouver and the Fraser Valley. Get $20 off your garage door springs.',
+  body: `<div class="sx-split sx-contact"><div><h2>Request your free repair estimate</h2>
+    <p>We offer <strong>$20 off replacement springs</strong>, <strong>$0 service callouts</strong>, <strong>free on-site estimates</strong> and same-day 24/7 emergency service. Our family-owned team arrives ready to fix broken springs, off-track doors, damaged panels and faulty LiftMaster openers on the first visit.</p>
+    <p>The $20 off can't be combined with other offers. Additional restrictions may apply.</p>${INFO}</div>${FORM}</div>
+    <div class="sx-prose">${prose(`<h2>Our repair services</h2>
+<h3>Broken springs and cables</h3>
+<p>High-tension spring replacements and heavy-duty cable repairs built to handle daily use.</p>
+<h3>Off-track and jammed doors</h3>
+<p>Realignment and track repair to prevent hazards and further damage.</p>
+<h3>Panels and sections</h3>
+<p>Dented, warped or cracked panels replaced without replacing the entire door.</p>
+<h3>Openers</h3>
+<p>Diagnostics for all major brands, logic boards and sensor alignment.</p>
+<h3>Motors, rollers and sensors</h3>
+<p>Nylon rollers, motor repairs and safety sensor fixes.</p>
+<h3>Remotes, keypads and weather strips</h3>
+<p>Clickers, wireless keypads and bottom strips to keep drafts, water and pests out.</p>`)}</div>
+    ${more('Areas we serve', areaLinks)}`,
+});
+
 const reviews = json('data/reviews.json');
 const stars = '<div class="review-stars" role="img" aria-label="5 out of 5 stars">★★★★★</div>';
 his('/reviews/', {
@@ -241,11 +280,20 @@ posts.forEach((p, i) => his(p.path, {
   },
 }));
 
+// With his Google tags on, the privacy page has to say so.
+const swap = (h, a, b) => { if (!h.includes(a)) throw new Error(`privacy.html no longer says: ${a}`); return h.replace(a, b); };
+let privacy = read('data/privacy.html');
+if (LIVE) {
+  privacy = swap(privacy, "We don't sell your information or share it for advertising.", "We don't sell your information.");
+  privacy = swap(privacy, "It counts visits with Cloudflare Web Analytics, which uses no cookies and doesn't follow you to other sites.", 'It uses Google Analytics to count visits and Google Ads to see which ads lead to a request. Both set cookies, and Google may use what they collect. You can block them in your browser and the site still works.');
+  privacy = swap(privacy, 'It is hosted by Cloudflare, which sees', 'It is run by a web host, which sees');
+}
+
 // Our own, not his: it describes what this site really does with your details.
 page({
   path: '/privacy', title: 'Privacy Policy | Best Choice Garage Doors',
   description: 'How Best Choice Garage Doors handles the details you send through the booking form.',
-  h1: 'Privacy Policy', body: `<div class="sx-prose">${read('data/privacy.html')}</div>`,
+  h1: 'Privacy Policy', body: `<div class="sx-prose">${privacy}</div>`,
 });
 
 // Cloudflare Pages serves this with a real 404 status. Without it, unknown

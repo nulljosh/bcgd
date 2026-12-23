@@ -1,3 +1,5 @@
 dist/
 .wrangler/
 .DS_Store
+dist-switch/
+__pycache__/

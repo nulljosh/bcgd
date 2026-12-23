@@ -32,3 +32,23 @@ test('each page has one h1, a title, a description and alt text', () => {
     for (const [, j] of h.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) JSON.parse(j);
   }
 });
+
+test('the switch-day build points only at bcgaragedoors.ca and carries his tags', () => {
+  execFileSync('node', [join(__dirname, 'build.js')], { env: { ...process.env, SITE: 'https://bcgaragedoors.ca' } });
+  const out = join(__dirname, 'dist-switch');
+  const files = fs.readdirSync(out, { recursive: true }).filter(f => f.endsWith('.html') && !/^(brand|support)\//.test(f));
+  assert.equal(files.length, pages.filter(([f]) => !/^(brand|support)\//.test(f)).length);
+  for (const f of files) {
+    const h = fs.readFileSync(join(out, f), 'utf8');
+    assert.doesNotMatch(h, /bcgd\.jaybulb\.com/, f);
+    assert.equal((h.match(/GTM-T2JQX798/g) || []).length, 1, `${f} tag manager`);
+    assert.equal((h.match(/gtag\('config','G-QBFJZW8VSF'\)/g) || []).length, 1, `${f} analytics`);
+  }
+  const locs = fs.readFileSync(join(out, 'sitemap.xml'), 'utf8').match(/<loc>https:\/\/bcgaragedoors\.ca\//g);
+  assert.ok(locs.length >= 100, `only ${locs.length} urls in the sitemap`);
+  assert.ok(fs.existsSync(join(out, '.htaccess')));
+});
+
+test('the copy on jaybulb.com carries none of his tags', () => {
+  for (const [f, h] of pages) assert.doesNotMatch(h, /googletagmanager/, f);
+});

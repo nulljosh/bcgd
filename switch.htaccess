@@ -1,0 +1,34 @@
+# For switch day, when the site runs on his own Hostinger hosting. The build
+# copies this to dist-switch/.htaccess. It does the job of _redirects and _headers.
+Options -Indexes
+DirectoryIndex index.html
+ErrorDocument 404 /404.html
+<FilesMatch "^\.ht">
+  Require all denied
+</FilesMatch>
+
+RewriteEngine On
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+RewriteRule ^ https://bcgaragedoors.ca%{REQUEST_URI} [R=301,L]
+RewriteCond %{HTTP_HOST} ^www\. [NC]
+RewriteRule ^ https://bcgaragedoors.ca%{REQUEST_URI} [R=301,L]
+
+# Ad links carry ?gclid=, which Apache keeps through a redirect.
+RewriteRule ^lp/thank-you/?$ /thank-you/ [R=302,L]
+RewriteRule ^lp/(garage-door-repair/?|garage-door-repair-services-old/?)?$ /lp/garage-door-repair-services/ [R=302,L]
+RewriteRule ^garage-door-track/?$ /garage-door-track-repair/ [R=301,L]
+RewriteRule ^privacy-policy/?$ /privacy [R=301,L]
+RewriteRule ^(blogs/page|category|tag|author|feed)(/.*)?$ /blogs/ [R=301,L]
+RewriteRule ^privacy/?$ /privacy.html [L]
+
+<IfModule mod_headers.c>
+  Header set X-Content-Type-Options nosniff
+  Header set Referrer-Policy strict-origin-when-cross-origin
+  <FilesMatch "\.(woff2|css)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+  <FilesMatch "\.(webp|png|jpg|svg)$">
+    Header set Cache-Control "public, max-age=604800"
+  </FilesMatch>
+</IfModule>
