@@ -45,6 +45,23 @@ import Foundation
         // Typed numbers
         assert(decimal("12,99") == 12.99 && decimal("$12.50") == 12.5 && decimal(".225") == 0.225 && decimal(" 24\" ") == 24)
         assert(decimal("") == nil && decimal("abc") == nil && decimal("-3") == nil)
+        // A booking's phone and service come out of its notes
+        let lead = Job(lead: ["id": UUID().uuidString, "name": "Sam Carter", "phone": "(604) 555-0142", "service": "Springs", "message": "Door won't open\nSent from the iPhone app"])!
+        assert(lead.phone == "(604) 555-0142" && lead.callURL?.absoluteString == "tel:6045550142" && lead.service == "Springs", "\(lead.detail)")
+        var typed = Job(customer: "Walk-in"); typed.detail = "Gate code 2468\nCall before 5"
+        assert(typed.phone == nil && typed.callURL == nil && typed.service == nil, "plain notes are not a phone number")
+        typed.detail = "2026-12-27\nbooked by phone"
+        assert(typed.phone == nil, "a date is not a phone number")
+        typed.detail = "Ask for Kim\n+1 (604) 555-0142"
+        assert(typed.callURL?.absoluteString == "tel:+16045550142" && typed.service == nil, "a number further down still dials")
+        // Dashboard numbers
+        let shop = Store()
+        var priced = Part(name: "Priced", category: "Cables", quantity: 3); priced.costCents = 1000
+        var soon = Job(customer: "Soon"); soon.status = .scheduled; soon.scheduled = Date().addingTimeInterval(3600 * 30)
+        var far = Job(customer: "Far"); far.status = .scheduled; far.scheduled = Date().addingTimeInterval(3600 * 24 * 12)
+        shop.replace(parts: [priced, Part(name: "No cost", category: "Cables", quantity: 9)], jobs: [soon, far, lead])
+        assert(shop.stockValueCents == 3000 && shop.unpricedParts == 1)
+        assert(shop.weekAhead.map(\.customer) == ["Soon"] && shop.newLeads.map(\.customer) == ["Sam Carter"])
         print("doorstock checks passed")
     }
 }

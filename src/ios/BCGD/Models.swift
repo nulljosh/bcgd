@@ -98,6 +98,24 @@ extension Job {
     }
 }
 
+extension Job {
+    /// The customer's number, when the notes carry one. Website and app bookings put it on the first line.
+    var phone: String? {
+        detail.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.first { line in
+            [7, 10, 11].contains(line.filter(\.isNumber).count) && line.allSatisfy { $0.isNumber || " ()-+.".contains($0) }
+        }
+    }
+
+    var callURL: URL? { phone.flatMap { URL(string: "tel:" + $0.filter { $0.isNumber || $0 == "+" }) } }
+
+    /// What a booking asked for: the line after the phone number, e.g. "Springs".
+    var service: String? {
+        guard status == .lead, phone != nil else { return nil }
+        let lines = detail.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }
+        return lines.first == phone && lines.count > 1 && lines[1].count <= 40 ? lines[1] : nil
+    }
+}
+
 struct Job: Identifiable, Codable {
     var id = UUID()
     var customer: String
@@ -221,6 +239,24 @@ final class Store {
     var todayJobs: [Job] { jobs.filter { $0.isToday && $0.status == .scheduled } }
 
     func part(_ id: UUID) -> Part? { parts.first { $0.id == id } }
+
+    /// Bookings nobody has quoted yet, newest first.
+    var newLeads: [Job] { jobs.filter { $0.status == .lead }.sorted { $0.created > $1.created } }
+
+    /// Scheduled jobs from now through the next seven days, in time order.
+    var weekAhead: [Job] {
+        let start = Calendar.current.startOfDay(for: Date())
+        guard let end = Calendar.current.date(byAdding: .day, value: 7, to: start) else { return [] }
+        return jobs.filter { j in j.status == .scheduled && (j.scheduled.map { $0 >= start && $0 < end } ?? false) }
+            .sorted { ($0.scheduled ?? .distantFuture) < ($1.scheduled ?? .distantFuture) }
+    }
+
+    /// What the shelf is worth at cost, or nil while no part has a cost.
+    var stockValueCents: Int? {
+        let priced = parts.filter { $0.costCents != nil }
+        return priced.isEmpty ? nil : priced.reduce(0) { $0 + ($1.costCents ?? 0) * $1.quantity }
+    }
+    var unpricedParts: Int { parts.filter { $0.costCents == nil }.count }
 
     /// Today's route: jobs assigned to me first, then time order.
     var todayRoute: [Job] {

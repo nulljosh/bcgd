@@ -1,0 +1,64 @@
+name: Apps
+# Runs the checks, builds the iPhone and Mac apps, and keeps simulator pictures of every tab
+# with made-up demo data in the "shots" artifact. One Mac job for all of it: Macs are scarce.
+on:
+  push:
+    branches: [main]
+    paths: ['src/ios/**', 'src/macos/**', 'launch/banner/**', '.github/workflows/apps.yml']
+  pull_request:
+    branches: [main]
+    paths: ['src/ios/**', 'src/macos/**', 'launch/banner/**', '.github/workflows/apps.yml']
+  workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  apps:
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checks
+        run: |
+          swiftc -parse-as-library src/ios/BCGD/Models.swift src/ios/BCGD/Scan.swift src/ios/checks/main.swift -o /tmp/doorstock-check
+          /tmp/doorstock-check
+      - name: The two copies match
+        # The Mac app keeps its own copy of the shared screens. They must not drift.
+        run: |
+          for f in Account Components Models Scan Settings Team Today Views; do
+            cmp src/ios/BCGD/$f.swift src/macos/Sources/$f.swift
+          done
+      - name: Projects
+        run: |
+          brew install xcodegen >/dev/null 2>&1
+          (cd src/ios && xcodegen) && (cd src/macos && xcodegen)
+      - name: Build the iPhone app
+        # The Icon Composer icon needs a newer Xcode than this runner's default, so build without it.
+        run: |
+          cd src/ios
+          xcodebuild build -quiet -project BCGD.xcodeproj -target BCGD -sdk iphonesimulator -configuration Debug SYMROOT="$PWD/build" COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGNING_ALLOWED=NO ASSETCATALOG_COMPILER_APPICON_NAME= > build.log 2>&1 || { grep -E 'error:' build.log | sort -u | head -30; tail -5 build.log; exit 1; }
+      - name: Build the Mac app
+        run: |
+          cd src/macos
+          xcodebuild build -quiet -project BCGD.xcodeproj -target BCGD -configuration Debug SYMROOT="$PWD/build" COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGNING_ALLOWED=NO ASSETCATALOG_COMPILER_APPICON_NAME= > build.log 2>&1 || { grep -E 'error:' build.log | sort -u | head -30; tail -5 build.log; exit 1; }
+      - name: Pictures
+        run: |
+          SDK=$(xcrun --sdk iphonesimulator --show-sdk-version | cut -d. -f1)
+          D=$(xcrun simctl list devices available -j | SDK=$SDK python3 -c "
+          import json,os,sys
+          top=int(os.environ['SDK'])
+          d=json.load(sys.stdin)['devices']
+          ver=lambda k:[int(n) for n in k.split('iOS-')[1].split('-')]
+          best=sorted(((k,x) for k,v in d.items() if 'iOS-' in k and ver(k)[0]<=top for x in v if x['name'].startswith('iPhone') and 'Pro' in x['name'] and 'Max' not in x['name']), key=lambda t:ver(t[0]))
+          print(best[-1][1]['udid'])")
+          xcrun simctl boot "$D"; xcrun simctl bootstatus "$D" -b | tail -1
+          DEV="$D" WAIT=12 OUT="$GITHUB_WORKSPACE/shots" zsh launch/banner/shots.sh "$PWD/src/ios/build/Debug-iphonesimulator/BCGD.app"
+          ls "$GITHUB_WORKSPACE/shots"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: |
+            shots
+            src/ios/build.log
+            src/macos/build.log

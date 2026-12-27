@@ -13,11 +13,14 @@ xcrun simctl install $DEV "$APP"
 HEX=$(python3 demo/demo-store.py | xxd -p | tr -d '\n')
 xcrun simctl terminate $DEV $BID 2>/dev/null || true
 xcrun simctl spawn $DEV defaults write $BID bcgd.store -data $HEX
-for pair in 0:today 1:dashboard 2:inventory 3:jobs; do
+# OUT and WAIT let CI write elsewhere and give a cold simulator longer to draw.
+OUT=${OUT:-img}; mkdir -p $OUT
+for pair in 0:today 1:dashboard 1:dashboard-lower 2:inventory 3:jobs; do
   n=${pair%%:*}; name=${pair#*:}
   xcrun simctl terminate $DEV $BID 2>/dev/null || true
-  xcrun simctl launch $DEV $BID -skipLock YES -qaTab $n >/dev/null
-  sleep 3
-  xcrun simctl io $DEV screenshot --type=png img/4-$name.png >/dev/null 2>&1
-  echo "img/4-$name.png"
+  # The dashboard is taller than the screen now: -qaBottom opens it scrolled to the end.
+  xcrun simctl launch $DEV $BID -skipLock YES -qaTab $n -qaBottom $([[ $name == *lower ]] && echo YES || echo NO) >/dev/null
+  sleep ${WAIT:-3}
+  xcrun simctl io $DEV screenshot --type=png $OUT/4-$name.png >/dev/null 2>&1
+  echo "$OUT/4-$name.png"
 done

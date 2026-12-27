@@ -64,6 +64,29 @@ struct Shelf<Content: View>: View {
     }
 }
 
+/// Rows in one card with hairlines between them.
+struct RowCard<Item: Identifiable, Row: View>: View {
+    let items: [Item]
+    @ViewBuilder let row: (Item) -> Row
+
+    init(_ items: [Item], @ViewBuilder row: @escaping (Item) -> Row) {
+        self.items = items
+        self.row = row
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(items) { item in
+                row(item).padding(.vertical, 12).frame(minHeight: 44)
+                if item.id != items.last?.id { Divider() }
+            }
+        }
+        .padding(.horizontal, 16)
+        .frame(maxWidth: .infinity)
+        .background(Color.card, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+    }
+}
+
 struct EmptyTile: View {
     let symbol: String
     let text: String

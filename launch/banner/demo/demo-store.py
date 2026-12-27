@@ -52,7 +52,8 @@ jobs = [
     job("Ridgeway Self Storage", "4400 Industrial Ave, Unit 12", "Rollers and seal on 4 bays", "Paid", at(-9), at(-4, 10),
         [("Roller 2\" nylon, 13-ball", 20), ("Weather seal 16'", 2)], completed=at(-4)),
     job("Maple Ridge storefront", "118 Main St", "Quote: new insulated door 9x8", "Quote", at(-1)),
-    job("Dhillon residence", "3305 Fernwood Pl", "Noisy door, tune-up", "Lead", at(0)),
+    job("Dhillon residence", "3305 Fernwood Pl", "(604) 555-0142\nMaintenance\nNoisy door, tune-up", "Lead", at(0)),
+    job("Priya Nair", "", "(604) 555-0178\nSprings\nDoor won't open, loud bang last night\nSent from the iPhone app", "Lead", at(0)),
     job("Bergstrom residence", "9902 Hillview Dr", "Cable snapped, door crooked", "Complete", at(-6), at(-1, 11),
         [("Cable 8' door", 2), ("Bottom bracket pair", 1)], completed=at(-1)),
 ]
