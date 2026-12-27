@@ -16,6 +16,7 @@ A redesign of [bcgaragedoors.ca](https://bcgaragedoors.ca), the site for Best Ch
 - A page for each of the 15 repairs and 18 areas, plus all 59 blog posts
 - Every address on the current site works here too
 - Plain static HTML, no framework and no packages to install
+- An iPhone app in `ios/` with the same words, pictures and booking form
 
 ## Build
 
@@ -25,7 +26,10 @@ A redesign of [bcgaragedoors.ca](https://bcgaragedoors.ca), the site for Best Ch
 node build.js                  # build the site into dist/
 node --test                    # build it, then check every link
 python3 scripts/import-wp.py   # pull new posts from the current site
+node ios/sync.js               # copy homepage words into the app
 ```
+
+The app: `cd ios && xcodegen`, then open `BestChoice.xcodeproj`.
 
 ## Related
 

@@ -6,3 +6,5 @@ __pycache__/
 ios/*.xcodeproj
 ios/build/
 ios/shots/
+ios/build-mac/
+ios/*.log

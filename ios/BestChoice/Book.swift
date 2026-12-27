@@ -20,17 +20,24 @@ enum Booking {
     /// The same row the website's form sends. The table has no email column, so it rides in the message.
     static func body(name: String, phone: String, email: String, service: String, message: String) -> [String: Any] {
         let notes = [message, email.isEmpty ? "" : "Email: \(email)", "Sent from the iPhone app"].filter { !$0.isEmpty }
-        return ["name": name, "phone": phone, "service": service, "message": notes.joined(separator: "\n"), "status": "Lead"]
+        // The API refuses a name over 100 characters and a message over 2000.
+        return ["name": String(name.prefix(100)), "phone": phone, "service": service, "message": String(notes.joined(separator: "\n").prefix(1900)), "status": "Lead"]
+    }
+
+    /// Screenshots and tests must never put a made-up customer in the shop's list.
+    static var isDryRun: Bool {
+        #if DEBUG
+        UserDefaults.standard.bool(forKey: "dryRun")
+        #else
+        false
+        #endif
     }
 
     static func send(_ body: [String: Any]) async throws {
-        #if DEBUG
-        // Screenshots and tests must never put a made-up customer in the shop's list.
-        if UserDefaults.standard.bool(forKey: "dryRun") {
+        if isDryRun {
             try await Task.sleep(for: .milliseconds(400))
             return
         }
-        #endif
         var request = URLRequest(url: Shop.leads)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -44,7 +51,7 @@ enum Booking {
 
 /// The website's booking form: name, phone, optional email, a service, what's wrong.
 struct BookView: View {
-    @Environment(Router.self) private var router
+    @EnvironmentObject private var router: Router
     @AppStorage("book.name") private var name = ""
     @AppStorage("book.phone") private var phone = ""
     @AppStorage("book.email") private var email = ""
@@ -60,7 +67,7 @@ struct BookView: View {
 
     private var cleanName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var cleanPhone: String { phone.trimmingCharacters(in: .whitespacesAndNewlines) }
-    private var phoneOK: Bool { cleanPhone.filter(\.isNumber).count >= 7 }
+    private var phoneOK: Bool { cleanPhone.filter(\.isNumber).count >= 7 && cleanPhone.count <= 30 }
     private var ready: Bool { !cleanName.isEmpty && phoneOK && !service.isEmpty }
 
     var body: some View {
@@ -80,7 +87,7 @@ struct BookView: View {
         .background(Color.white)
         .navigationTitle("Book")
         .onAppear(perform: pick)
-        .onChange(of: router.wanted) { pick() }
+        .onChange(of: router.asked) { _ in sent = false; pick() }
     }
 
     private func pick() {
@@ -91,44 +98,47 @@ struct BookView: View {
 
     private var form: some View {
         VStack(alignment: .leading, spacing: 16) {
-            field("Name", error: tried && cleanName.isEmpty ? "Add your name" : nil) {
+            field("Name", .name, error: tried && cleanName.isEmpty ? "Add your name" : nil) {
                 TextField("", text: $name)
                     .textContentType(.name).submitLabel(.next)
                     .focused($focus, equals: .name).onSubmit { focus = .phone }
                     .accessibilityLabel("Name")
             }
-            field("Phone", error: tried && !phoneOK ? "Add a number we can call" : nil) {
+            field("Phone", .phone, error: tried && !phoneOK ? (cleanPhone.count > 30 ? "Just the number, please" : "Add a number we can call") : nil) {
                 TextField("", text: $phone)
                     .textContentType(.telephoneNumber).keyboardType(.phonePad)
                     .focused($focus, equals: .phone)
                     .accessibilityLabel("Phone")
             }
-            field("Email (optional)") {
+            field("Email (optional)", .email) {
                 TextField("", text: $email)
                     .textContentType(.emailAddress).keyboardType(.emailAddress)
                     .textInputAutocapitalization(.never).autocorrectionDisabled()
                     .focused($focus, equals: .email)
                     .accessibilityLabel("Email, optional")
             }
-            field("Service", error: tried && service.isEmpty ? "Pick the closest one" : nil) {
-                Menu {
-                    Picker("Service", selection: $service) {
-                        ForEach(Site.home.options, id: \.self) { Text($0).tag($0) }
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Service").font(.copyBold(14, relativeTo: .subheadline)).foregroundStyle(Color.deep)
+                    .accessibilityAddTraits(.isHeader)
+                Flow {
+                    ForEach(Site.home.options, id: \.self) { option in
+                        let picked = service == option
+                        Button { service = option; focus = nil } label: {
+                            Text(option)
+                                .font(.copyBold(14, relativeTo: .subheadline))
+                                .foregroundStyle(picked ? Color.white : Color.deep)
+                                .padding(.horizontal, 14)
+                                .frame(minHeight: 44)
+                                .background(picked ? Color.teal : Color.surface, in: Capsule())
+                                .overlay(Capsule().strokeBorder(Color.teal, lineWidth: 1))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(picked ? .isSelected : [])
                     }
-                } label: {
-                    HStack {
-                        Text(service.isEmpty ? "Select a service" : service)
-                            .font(.copy()).foregroundStyle(service.isEmpty ? Color.charcoal.opacity(0.6) : Color.charcoal)
-                        Spacer()
-                        Image(systemName: "chevron.up.chevron.down").font(.footnote).foregroundStyle(Color.sage)
-                    }
-                    .frame(maxWidth: .infinity, minHeight: 28)
-                    .contentShape(Rectangle())
                 }
-                .accessibilityLabel("Service")
-                .accessibilityValue(service.isEmpty ? "None picked" : service)
+                if tried && service.isEmpty { problem("Pick the closest one") }
             }
-            field("What's wrong with the door? (optional)") {
+            field("What's wrong with the door? (optional)", .message) {
                 TextField("", text: $message, axis: .vertical)
                     .lineLimit(4...8)
                     .focused($focus, equals: .message)
@@ -140,12 +150,14 @@ struct BookView: View {
             }
             .buttonStyle(Capsule50(fill: .teal))
             .disabled(sending)
+            // The walk-through checks this before it presses send.
+            .accessibilityIdentifier(Booking.isDryRun ? "send-dry" : "send")
             .padding(.top, 4)
 
             if failed {
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Could not send that. Please call \(Shop.phoneText) and we will book you right away.")
-                        .font(.copyBold(15, relativeTo: .subheadline)).foregroundStyle(Color(red: 0.62, green: 0.11, blue: 0.11))
+                        .font(.copyBold(15, relativeTo: .subheadline)).foregroundStyle(Color.alert)
                     Link(destination: Shop.tel) { Label("Call \(Shop.phoneText)", systemImage: "phone.fill") }
                         .buttonStyle(Capsule50(fill: .charcoal))
                 }
@@ -156,6 +168,7 @@ struct BookView: View {
                 Text("Emergency? Call \(Shop.phoneText), open 24/7.").font(.copyBold(15, relativeTo: .subheadline)).underline().foregroundStyle(Color.teal)
                     .frame(maxWidth: .infinity, minHeight: 44)
             }
+            .buttonStyle(.plain)
         }
         .padding(20)
         .toolbar {
@@ -166,9 +179,10 @@ struct BookView: View {
         }
     }
 
-    private func field<Content: View>(_ label: String, error: String? = nil, @ViewBuilder content: () -> Content) -> some View {
+    private func field<Content: View>(_ label: String, _ target: Field, error: String? = nil, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(label).font(.copyBold(14, relativeTo: .subheadline)).foregroundStyle(Color.deep)
+                .accessibilityHidden(true)
             content()
                 .font(.copy())
                 .foregroundStyle(Color.charcoal)
@@ -176,15 +190,34 @@ struct BookView: View {
                 .padding(.vertical, 11)
                 .frame(minHeight: 50)
                 .background(Color.surface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(error == nil ? Color.sage : Color(red: 0.62, green: 0.11, blue: 0.11), lineWidth: 1))
-            if let error { Text(error).font(.copy(13, relativeTo: .footnote)).foregroundStyle(Color(red: 0.62, green: 0.11, blue: 0.11)) }
+                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(error == nil ? Color.teal : Color.alert, lineWidth: 1))
+                // The whole box focuses the field, not only the line of text in it.
+                .contentShape(Rectangle())
+                .onTapGesture { focus = target }
+            if let error { problem(error) }
         }
+    }
+
+    private func problem(_ text: String) -> some View {
+        Text(text).font(.copy(13, relativeTo: .footnote)).foregroundStyle(Color.alert)
+    }
+
+    /// VoiceOver hears what went wrong even when it is off screen.
+    private func announce(_ text: String) {
+        UIAccessibility.post(notification: .announcement, argument: text)
     }
 
     private func submit() {
         tried = true
         focus = nil
-        guard ready, !sending else { return }
+        guard ready, !sending else {
+            if !sending {
+                // Jumping to the first missing box also scrolls it into view.
+                focus = cleanName.isEmpty ? .name : !phoneOK ? .phone : nil
+                announce("Add your name, a phone number and a service")
+            }
+            return
+        }
         sending = true
         failed = false
         let note = message.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -197,6 +230,7 @@ struct BookView: View {
                 withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) { sent = true }
             } catch {
                 failed = true
+                announce("Could not send that. Please call \(Shop.phoneText)")
             }
             sending = false
         }

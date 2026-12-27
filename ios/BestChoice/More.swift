@@ -2,11 +2,15 @@ import SwiftUI
 
 /// Contact: how to reach the shop, what you already asked for, towns, questions and the rest of the site.
 struct MoreView: View {
-    @Environment(Router.self) private var router
+    @EnvironmentObject private var router: Router
     @State private var requests: [Request] = []
     @State private var open: String?
 
     var body: some View {
+        ScrollViewReader { proxy in page.qaScroll(proxy) }
+    }
+
+    private var page: some View {
         ScrollView {
             VStack(spacing: 0) {
                 PlanksBand {
@@ -18,9 +22,9 @@ struct MoreView: View {
                 VStack(alignment: .leading, spacing: 32) {
                     contact
                     if !requests.isEmpty { sent }
-                    towns
-                    questions
-                    links
+                    towns.id("towns")
+                    questions.id("questions")
+                    links.id("links")
                     Text("© \(Calendar.current.component(.year, from: Date()).formatted(.number.grouping(.never))) \(Shop.name)")
                         .font(.copy(13, relativeTo: .footnote)).foregroundStyle(Color.charcoal)
                         .frame(maxWidth: .infinity)
@@ -35,9 +39,9 @@ struct MoreView: View {
 
     private var contact: some View {
         VStack(spacing: 10) {
-            Link(destination: Shop.tel) { MoreRow(title: Shop.phoneText, symbol: "phone.fill", detail: "Phone, any time") }
-            Link(destination: Shop.mailto) { MoreRow(title: Shop.email, symbol: "envelope.fill", detail: "Email") }
-            Link(destination: Shop.maps) { MoreRow(title: "Langley, BC", symbol: "mappin.and.ellipse", detail: "Open in Maps") }
+            Link(destination: Shop.tel) { MoreRow(title: Shop.phoneText, symbol: "phone.fill", detail: "Phone, any time") }.buttonStyle(.plain)
+            Link(destination: Shop.mailto) { MoreRow(title: Shop.email, symbol: "envelope.fill", detail: "Email") }.buttonStyle(.plain)
+            Link(destination: Shop.maps) { MoreRow(title: "Langley, BC", symbol: "mappin.and.ellipse", detail: "Open in Maps") }.buttonStyle(.plain)
             Button { router.book() } label: { Label("Book a service", systemImage: "calendar") }
                 .buttonStyle(Capsule50(fill: .teal))
                 .padding(.top, 6)
@@ -113,8 +117,11 @@ struct MoreView: View {
                     NavigationLink(value: Route.page(path)) { MoreRow(title: title, symbol: symbol) }.buttonStyle(.plain)
                 }
             }
-            Link(destination: Shop.site.appendingPathComponent("privacy")) { MoreRow(title: "Privacy", symbol: "lock.fill") }
-            Link(destination: Shop.site) { MoreRow(title: "Visit the website", symbol: "safari.fill") }
+            Link(destination: Shop.site.appendingPathComponent("privacy")) { MoreRow(title: "Privacy", symbol: "lock.fill") }.buttonStyle(.plain)
+            Link(destination: Shop.site) { MoreRow(title: "Visit the website", symbol: "safari.fill") }.buttonStyle(.plain)
+            ForEach(Shop.social, id: \.url) { account in
+                Link(destination: account.url) { MoreRow(title: account.name, symbol: "person.2.fill") }.buttonStyle(.plain)
+            }
         }
     }
 }
@@ -139,8 +146,8 @@ struct ReviewsView: View {
                         .siteCard()
                         .accessibilityElement(children: .combine)
                     }
-                    Link(destination: Shop.google) { MoreRow(title: "See us on Google", symbol: "globe") }.padding(.top, 8)
-                    Link(destination: Shop.yelp) { MoreRow(title: "See us on Yelp", symbol: "globe") }
+                    Link(destination: Shop.google) { MoreRow(title: "See us on Google", symbol: "globe") }.buttonStyle(.plain).padding(.top, 8)
+                    Link(destination: Shop.yelp) { MoreRow(title: "See us on Yelp", symbol: "globe") }.buttonStyle(.plain)
                     CallAndBook().padding(.top, 8)
                 }
                 .padding(20)

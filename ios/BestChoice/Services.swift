@@ -27,13 +27,13 @@ struct ServicesView: View {
                         HStack(spacing: 12) {
                             RoundIcon(symbol: hit.service.symbol)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(hit.service.name).font(.subhead(21)).foregroundStyle(Color.deep)
+                                Text(hit.service.name).font(.subhead(21)).foregroundStyle(Color.deep).multilineTextAlignment(.leading)
                                 Text(hit.sign ?? hit.service.lead)
                                     .font(.copy(14, relativeTo: .subheadline)).foregroundStyle(Color.charcoal)
                                     .multilineTextAlignment(.leading)
                             }
                             Spacer(minLength: 0)
-                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color.sage)
+                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color.teal).accessibilityHidden(true)
                         }
                         .siteCard()
                     }
@@ -52,7 +52,7 @@ struct ServicesView: View {
         }
         .background(Color.white)
         .navigationTitle("Services")
-        .searchable(text: $search, prompt: "What is the door doing?")
+        .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "What is the door doing?")
     }
 }
 
@@ -74,7 +74,7 @@ struct ServiceView: View {
                             Heading("Signs you need this", size: 26)
                             ForEach(service.signs, id: \.self) { sign in
                                 HStack(alignment: .firstTextBaseline, spacing: 10) {
-                                    Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.teal)
+                                    Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.teal).accessibilityHidden(true)
                                     Text(sign).font(.copy()).foregroundStyle(Color.charcoal)
                                 }
                             }
@@ -93,7 +93,7 @@ struct ServiceView: View {
                 }
             }
             .background(Color.white)
-            .navigationTitle(service.name)
+            .navigationTitle(Site.shortName(service))
             .navigationBarTitleDisplayMode(.inline)
         } else {
             PageView(path: "/\(slug)/")
@@ -152,7 +152,7 @@ struct MoreRow: View {
                 if let detail { Text(detail).font(.copy(14, relativeTo: .subheadline)).foregroundStyle(Color.charcoal).multilineTextAlignment(.leading) }
             }
             Spacer(minLength: 0)
-            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color.sage)
+            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color.teal).accessibilityHidden(true)
         }
         .padding(.horizontal, 16)
         .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)

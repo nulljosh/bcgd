@@ -17,7 +17,7 @@ test('home.json matches index.html (run `node ios/sync.js`)', () => {
 
 test('every section the app shows has content', () => {
   assert.equal(home.hero.bullets.length, 3);
-  for (const k of ['cards', 'steps', 'why', 'jobs', 'quotes', 'areas', 'options', 'faq']) assert.ok(home[k].length >= 3, k);
+  for (const k of ['social', 'cards', 'steps', 'why', 'jobs', 'quotes', 'areas', 'options', 'faq']) assert.ok(home[k].length >= 3, k);
   assert.match(home.phone, /^\d{10}$/);
 });
 

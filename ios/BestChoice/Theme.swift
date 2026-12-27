@@ -11,11 +11,14 @@ extension Color {
     static let surface = Color(red: 0xF2 / 255, green: 0xF2 / 255, blue: 0xF2 / 255)
     static let ink = Color(red: 0x0E / 255, green: 0x30 / 255, blue: 0x30 / 255)
     static let planks = Color(red: 0x1D / 255, green: 0x1F / 255, blue: 0x20 / 255)
+    static let alert = Color(red: 0x9E / 255, green: 0x1C / 255, blue: 0x1C / 255)
 }
 
 enum Typeface {
     static let files = ["BarlowCondensed-Bold", "BarlowCondensed-SemiBold", "OpenSans-Variable"]
-    static let names = ["BarlowCondensed-Bold", "BarlowCondensed-SemiBold", "OpenSansRoman-Regular", "OpenSansRoman-SemiBold", "OpenSansRoman-Bold"]
+    static let names = ["BarlowCondensed-Bold", "BarlowCondensed-SemiBold", regular, "OpenSansRoman-SemiBold", "OpenSansRoman-Bold"]
+    /// The variable font's default face goes by either name, depending on the system.
+    static var regular: String { ["OpenSans-Regular", "OpenSansRoman-Regular"].first { UIFont(name: $0, size: 12) != nil } ?? "OpenSans-Regular" }
 
     /// Fonts are registered here, not in Info.plist. A name that fails to load falls back to the
     /// system font without a word, so debug builds stop instead.
@@ -36,7 +39,7 @@ extension Font {
         .custom("BarlowCondensed-SemiBold", size: size, relativeTo: style)
     }
     static func copy(_ size: CGFloat = 16, relativeTo style: Font.TextStyle = .body) -> Font {
-        .custom("OpenSansRoman-Regular", size: size, relativeTo: style)
+        .custom(Typeface.regular, size: size, relativeTo: style)
     }
     static func copyBold(_ size: CGFloat = 16, relativeTo style: Font.TextStyle = .body) -> Font {
         .custom("OpenSansRoman-SemiBold", size: size, relativeTo: style)
@@ -58,10 +61,11 @@ struct Capsule50: ButtonStyle {
             .font(.label(14))
             .tracking(0.4)
             .textCase(.uppercase)
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
+            .lineLimit(2)
+            .multilineTextAlignment(.center)
             .foregroundStyle(text)
             .padding(.horizontal, 20)
+            .padding(.vertical, 8)
             .frame(maxWidth: .infinity, minHeight: 50)
             .background(fill, in: Capsule())
             .overlay { if let outline { Capsule().strokeBorder(outline, lineWidth: 2) } }
@@ -73,7 +77,7 @@ struct Capsule50: ButtonStyle {
 
 /// "CALL ANYTIME (604) 240-0180" and "BOOK A SERVICE", stacked, as under every section of the site.
 struct CallAndBook: View {
-    @Environment(Router.self) private var router
+    @EnvironmentObject private var router: Router
     var service: String? = nil
     var onDark = false
 
@@ -198,6 +202,8 @@ struct PlanksBand<Content: View>: View {
                     SitePhoto(path: "planks-carbon-oak.webp").scaledToFill()
                     Color.black.opacity(0.5)
                 }
+                .accessibilityHidden(true)
+                .allowsHitTesting(false)
             }
             .clipShape(Slant(drop: drop))
     }
@@ -215,7 +221,8 @@ struct Flow: Layout {
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         let rows = arrange(bounds.width, subviews)
         for (i, p) in rows.points.enumerated() {
-            subviews[i].place(at: CGPoint(x: bounds.minX + p.x, y: bounds.minY + p.y), proposal: .unspecified)
+            let wide = subviews[i].sizeThatFits(.unspecified).width > bounds.width
+            subviews[i].place(at: CGPoint(x: bounds.minX + p.x, y: bounds.minY + p.y), proposal: wide ? ProposedViewSize(width: bounds.width, height: nil) : .unspecified)
         }
     }
 
@@ -223,7 +230,9 @@ struct Flow: Layout {
         var points: [CGPoint] = []
         var x: CGFloat = 0, y: CGFloat = 0, line: CGFloat = 0, widest: CGFloat = 0
         for s in subviews {
-            let size = s.sizeThatFits(.unspecified)
+            var size = s.sizeThatFits(.unspecified)
+            // A pill wider than the row wraps inside it instead of running off the screen.
+            if size.width > width { size = s.sizeThatFits(ProposedViewSize(width: width, height: nil)) }
             if x > 0 && x + size.width > width { x = 0; y += line + spacing; line = 0 }
             points.append(CGPoint(x: x, y: y))
             x += size.width + spacing
@@ -234,16 +243,16 @@ struct Flow: Layout {
     }
 }
 
+/// A town, as the homepage draws it: teal, white, Choice Display.
 struct Pill: View {
     let text: String
     var body: some View {
         Text(text)
-            .font(.copyBold(14, relativeTo: .subheadline))
-            .foregroundStyle(Color.deep)
-            .padding(.horizontal, 14)
-            .frame(minHeight: 40)
-            .background(Color.surface, in: Capsule())
-            .overlay(Capsule().strokeBorder(Color.sage, lineWidth: 1))
+            .font(.head(17, relativeTo: .subheadline))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 18)
+            .frame(minHeight: 44)
+            .background(Color.teal, in: Capsule())
     }
 }
 

@@ -20,7 +20,7 @@ struct Service: Codable, Identifiable, Hashable {
         case "garage-door-cable", "garage-door-cable-replacement": "cable.connector"
         case "garage-door-rollers", "garage-door-roller-replacement": "circle.circle.fill"
         case "garage-door-hinge": "link"
-        case "garage-door-track-repair": "ruler.fill"
+        case "garage-door-track-repair": "point.topleft.down.curvedto.point.bottomright.up"
         case "garage-door-panel-and-section-repair": "rectangle.split.1x2.fill"
         case "garage-door-keypads": "circle.grid.3x3.fill"
         case "garage-door-clickers": "dot.radiowaves.left.and.right"
@@ -72,6 +72,7 @@ struct Page: Codable, Identifiable, Hashable {
 struct Home: Codable {
     struct Hero: Codable { let title: String; let sub: String; let bullets: [String] }
     struct Lead: Codable { let title: String; let text: String }
+    struct Video: Codable { let caption: String; let id: String; let image: String }
     struct Card: Codable, Identifiable { let slug: String; let title: String; let text: String; var id: String { slug } }
     struct Point: Codable, Identifiable { let title: String; let text: String; var id: String { title } }
     struct Job: Codable, Identifiable { let image: String; let alt: String; let caption: String; var id: String { image } }
@@ -83,6 +84,10 @@ struct Home: Codable {
     let email: String
     let hero: Hero
     let lead: Lead
+    let leadImage: String
+    let three: Lead
+    let video: Video
+    let social: [String]
     let servicesTitle: String
     let cards: [Card]
     let steps: [Point]
@@ -100,9 +105,11 @@ enum Site {
     static let areas: [Area] = load("areas")
     static let reviews: [Review] = load("reviews")
     static let pages: [String: Page] = Dictionary((load("wp") as [Page]).map { ($0.path, $0) }, uniquingKeysWith: { a, _ in a })
-    static let posts: [Page] = pages.values.filter { $0.kind == "post" }.sorted { ($0.date ?? "") > ($1.date ?? "") }
+    static let posts: [Page] = pages.values.filter { $0.kind == "post" }.sorted { ($0.date ?? "", $0.path) > ($1.date ?? "", $1.path) }
 
     static func service(_ slug: String) -> Service? { services.first { $0.slug == slug } }
+    /// The short name the homepage card uses, for titles with little room.
+    static func shortName(_ service: Service) -> String { home.cards.first { $0.slug == service.slug }?.title ?? service.name }
     static func area(_ slug: String) -> Area? { areas.first { $0.slug == slug } }
 
     /// The booking form's choice that fits a service, e.g. "Springs" for the torsion spring page.
@@ -129,6 +136,13 @@ enum Shop {
     static let maps = URL(string: "https://maps.apple.com/?q=Best+Choice+Garage+Door+Services+Inc.+Langley+BC")!
     static let google = URL(string: "https://g.co/kgs/Hwo4qVZ")!
     static let yelp = URL(string: "https://yelp.com/biz/best-choice-garage-door-langley-2")!
+
+    /// The accounts the website's footer links to.
+    static let social: [(name: String, url: URL)] = Site.home.social.compactMap { link in
+        guard let url = URL(string: link), let host = url.host else { return nil }
+        let name = ["facebook.com": "Facebook", "instagram.com": "Instagram", "twitter.com": "X", "youtube.com": "YouTube"][host]
+        return name.map { ($0, url) }
+    }
 
     /// (604) 240-0180
     static var phoneText: String {

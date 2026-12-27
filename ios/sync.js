@@ -37,6 +37,16 @@ function extract() {
       title: text(lead.match(/<h2>([\s\S]*?)<\/h2>/)[1]),
       text: text(lead.match(/<p>([\s\S]*?)<\/p>/)[1]),
     },
+    leadImage: main.match(/<div class="sx-lead-photo"><img src="img\/([^"]+)"/)[1],
+    three: (() => {
+      const c = between('<!-- THREE GENERATIONS -->', '<!-- SERVICES -->');
+      return { title: text(c.match(/<h2>([\s\S]*?)<\/h2>/)[1]), text: text(c.match(/<p>([\s\S]*?)<\/p>/)[1]) };
+    })(),
+    video: (() => {
+      const [, caption, id, image] = hero.match(/<div class="sx-hero-video"><p>([\s\S]*?)<\/p><button[^>]*data-yt="([^"]+)"[^>]*><img src="img\/([^"]+)"/);
+      return { caption: text(caption), id, image };
+    })(),
+    social: [...new Set(all(html, /href="(https:\/\/(?:facebook|instagram|twitter|youtube)\.com\/[^"]+)"/g, (m) => m[1]))],
     servicesTitle: text(services.match(/<h2[^>]*>([\s\S]*?)<\/h2>/)[1]),
     cards: all(services, /<a class="sx-card" href="\/([^"/]+)\/">[\s\S]*?<h3>([\s\S]*?)<\/h3><p>([\s\S]*?)<\/p>/g,
       (m) => ({ slug: m[1], title: text(m[2]), text: text(m[3]) })),

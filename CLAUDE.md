@@ -6,6 +6,7 @@ Redesign of bcgaragedoors.ca for Best Choice Garage Doors, live at bcgd.jaybulb.
 - `node build.js` builds the whole site into `dist/` (gitignored). Never edit `dist/`
 - `data/wp.json`, `img/wp/` and `files/` are his own posts and pages, pulled by `python3 scripts/import-wp.py`. Don't hand-edit them, the next run overwrites them. Run it again to pick up new posts
 - `support/` is Doorstock's App Store support page. Don't delete it
+- `ios/` is the customer iPhone app (SwiftUI, xcodegen, iOS 16+). It ships `data/`, `img/` and `fonts/` as they are. After editing the homepage run `node ios/sync.js`, or `ios/home.test.js` fails. `ios.yml` keeps a picture of every screen
 - Tests: `node --test` builds the site, then checks every internal link and that every address on his site exists here
 
 ## The switch

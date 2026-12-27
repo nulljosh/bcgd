@@ -14,7 +14,8 @@ final class Tour: XCTestCase {
         try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: String(format: "%@/%02d-%@.png", out, n, name)))
     }
     func check(_ ok: Bool, _ name: String) { print("QA \(ok ? "PASS" : "FAIL"): \(name)"); XCTAssertTrue(ok, name) }
-    func text(_ has: String) -> XCUIElement { app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", has)).firstMatch }
+    // Text inside a row or a card is part of that element's label, so look at everything.
+    func text(_ has: String) -> XCUIElement { app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", has)).firstMatch }
     func see(_ has: String) { check(text(has).waitForExistence(timeout: 8), "shows \"\(has)\"") }
     // SwiftUI shows a Link as a link and a Button as a button; a customer does not care which.
     func button(_ has: String) -> XCUIElement {
@@ -28,7 +29,11 @@ final class Tour: XCTestCase {
     func tap(_ e: XCUIElement, _ name: String) {
         guard e.waitForExistence(timeout: 8) else { check(false, "find \(name)"); return }
         var tries = 0
-        while !e.isHittable && tries < 8 { app.swipeUp(velocity: 900); tries += 1 }
+        // Scroll towards it: what we want can be above the screen as well as below.
+        while !e.isHittable && tries < 10 {
+            if e.frame.midY < app.frame.midY { app.swipeDown(velocity: 900) } else { app.swipeUp(velocity: 900) }
+            tries += 1
+        }
         e.tap()
         Thread.sleep(forTimeInterval: 0.6)
     }
@@ -37,21 +42,22 @@ final class Tour: XCTestCase {
 
     func testTour() {
         continueAfterFailure = true
-        app.launchArguments = ["-dryRun", "YES", "-book.name", "", "-book.phone", "", "-book.email", ""]
+        // A debug build with -dryRun starts with an empty form and sends nothing.
+        app.launchArguments = ["-dryRun", "YES"]
         app.launch()
 
         // Home, top to bottom
         see("Expert Garage Door Company"); shot("home")
         check(button("Call anytime (604) 240-0180").exists, "call button carries the number")
-        for part in ["home-services", "home-process", "home-why", "home-jobs", "home-reviews", "home-areas"] {
-            app.swipeUp(velocity: 1100); shot(part)
+        for part in 1...9 {
+            app.swipeUp(velocity: 1100); shot("home-\(part)")
         }
         see("Areas We Serve")
-        tap(button("Langley"), "Langley pill"); see("Garage Door Repair in Langley"); shot("area")
+        tap(app.buttons["Langley"], "Langley pill"); see("Garage Door Repair in Langley"); shot("area")
         back()
 
         // Services: search by symptom, open one, read his page
-        tab("Services"); see("Emergency Repair"); shot("services")
+        tab("Services"); see("Garage Door Maintenance"); shot("services")
         let search = app.searchFields.firstMatch
         tap(search, "search"); search.typeText("crooked")
         see("Door hangs crooked"); shot("services-search")
@@ -64,13 +70,14 @@ final class Tour: XCTestCase {
 
         // Book: empty form complains, a filled one sends
         tab("Book"); see("Book a Service"); shot("book")
+        // Never press send unless the app itself says nothing will reach the shop.
+        guard app.buttons["send-dry"].waitForExistence(timeout: 8) else { check(false, "this build would send a real booking"); return }
         tap(button("Request booking"), "send empty")
         see("Add your name"); shot("book-errors")
         app.swipeDown()
         let name = app.textFields["Name"]; tap(name, "Name"); name.typeText("Sam Carter")
         let phone = app.textFields["Phone"]; tap(phone, "Phone"); phone.typeText("6045550142")
-        tap(app.buttons["Done"], "keyboard Done")
-        tap(app.buttons["Service"], "service menu")
+        if app.buttons["Done"].exists { app.buttons["Done"].tap() } // no on-screen keyboard, no Done
         tap(app.buttons["Springs"], "Springs"); shot("book-filled")
         tap(button("Request booking"), "send")
         see("Thank You"); shot("book-thanks")
@@ -88,5 +95,13 @@ final class Tour: XCTestCase {
         app.swipeUp(velocity: 900); shot("contact-areas")
         tap(button("What do you fix?"), "first question"); see("Springs, cables, rollers"); shot("contact-faq")
         tap(button("Reviews"), "Reviews"); see("Trusted Across"); shot("reviews")
+    }
+
+    // A link inside one of his pages opens the matching screen.
+    func testArticleLink() {
+        app.launchArguments = ["-dryRun", "YES", "-qaOpen", "page:/services/"]
+        app.launch()
+        tap(app.webViews.links["Garage Door Repair"].firstMatch, "a link inside his services page")
+        see("Signs you need this"); shot("article-link")
     }
 }

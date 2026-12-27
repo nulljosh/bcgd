@@ -1,6 +1,6 @@
 name: iPhone app
-# Builds the customer app, walks every screen in the simulator and keeps a picture of each
-# in the "shots" artifact. Only runs when the app or the words it shows change.
+# Builds the customer app, walks every screen in the simulator, and keeps a picture of each
+# and a film of the whole walk-through in the "shots" artifact. Only runs when the app or the words it shows change.
 on:
   push:
     branches: [main]
@@ -27,17 +27,24 @@ jobs:
           xcodebuild build-for-testing -quiet COMPILER_INDEX_STORE_ENABLE=NO -scheme BestChoice -destination "generic/platform=iOS Simulator" -derivedDataPath build CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= > build.log 2>&1 || { grep -E 'error:' build.log | sort -u | head -30; tail -5 build.log; exit 1; }
       - name: Start the iPhone
         run: |
-          D=$(xcrun simctl list devices available -j | python3 -c "
-          import json,sys
+          # The newest iPhone this Xcode can drive: a runtime newer than its SDK may not work.
+          SDK=$(xcrun --sdk iphonesimulator --show-sdk-version | cut -d. -f1)
+          D=$(xcrun simctl list devices available -j | SDK=$SDK python3 -c "
+          import json,os,sys
+          top=int(os.environ['SDK'])
           d=json.load(sys.stdin)['devices']
-          best=sorted(((k,x) for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone') and 'Pro' in x['name'] and 'Max' not in x['name']), key=lambda t:[int(n) for n in t[0].split('iOS-')[1].split('-')])
+          ver=lambda k:[int(n) for n in k.split('iOS-')[1].split('-')]
+          best=sorted(((k,x) for k,v in d.items() if 'iOS-' in k and ver(k)[0]<=top for x in v if x['name'].startswith('iPhone') and 'Pro' in x['name'] and 'Max' not in x['name']), key=lambda t:ver(t[0]))
           print(best[-1][1]['udid'])")
           echo "D=$D" >> "$GITHUB_ENV"; xcrun simctl boot "$D"; xcrun simctl bootstatus "$D" -b | tail -1
           xcrun simctl status_bar "$D" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
       - name: Tour
         run: |
           mkdir -p shots
+          xcrun simctl io "$D" recordVideo --codec=h264 --force "$PWD/tour.mp4" & REC=$!
           TEST_RUNNER_SHOTS="$PWD/shots" xcodebuild test-without-building -scheme BestChoice -destination "platform=iOS Simulator,id=$D" -derivedDataPath build > test.log 2>&1 || F=1
+          # An interrupt, not a kill: the recorder has to finish writing the file.
+          kill -INT $REC; wait $REC || true
           grep -E '^QA |error:|Test Case.*(passed|failed)' test.log | sort -u | head -80
           ls shots | wc -l
           [ -z "$F" ]
@@ -47,5 +54,6 @@ jobs:
           name: shots
           path: |
             ios/shots
+            ios/tour.mp4
             ios/test.log
             ios/build.log
