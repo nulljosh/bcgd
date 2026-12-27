@@ -1,0 +1,221 @@
+import SwiftUI
+
+/// A booking someone sent from this phone. Kept on the phone only, so they can see what they asked for.
+struct Request: Codable, Identifiable {
+    var id = UUID()
+    var date = Date()
+    var service: String
+    var message: String
+
+    private static let key = "requests"
+    static func all() -> [Request] {
+        UserDefaults.standard.data(forKey: key).flatMap { try? JSONDecoder().decode([Request].self, from: $0) } ?? []
+    }
+    static func add(_ r: Request) {
+        if let data = try? JSONEncoder().encode([r] + all()) { UserDefaults.standard.set(data, forKey: key) }
+    }
+}
+
+enum Booking {
+    /// The same row the website's form sends. The table has no email column, so it rides in the message.
+    static func body(name: String, phone: String, email: String, service: String, message: String) -> [String: Any] {
+        let notes = [message, email.isEmpty ? "" : "Email: \(email)", "Sent from the iPhone app"].filter { !$0.isEmpty }
+        return ["name": name, "phone": phone, "service": service, "message": notes.joined(separator: "\n"), "status": "Lead"]
+    }
+
+    static func send(_ body: [String: Any]) async throws {
+        #if DEBUG
+        // Screenshots and tests must never put a made-up customer in the shop's list.
+        if UserDefaults.standard.bool(forKey: "dryRun") {
+            try await Task.sleep(for: .milliseconds(400))
+            return
+        }
+        #endif
+        var request = URLRequest(url: Shop.leads)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("return=minimal", forHTTPHeaderField: "Prefer")
+        request.httpBody = try JSONSerialization.data(withJSONObject: body)
+        request.timeoutInterval = 20
+        let (_, response) = try await URLSession.shared.data(for: request)
+        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else { throw URLError(.badServerResponse) }
+    }
+}
+
+/// The website's booking form: name, phone, optional email, a service, what's wrong.
+struct BookView: View {
+    @Environment(Router.self) private var router
+    @AppStorage("book.name") private var name = ""
+    @AppStorage("book.phone") private var phone = ""
+    @AppStorage("book.email") private var email = ""
+    @State private var service = ""
+    @State private var message = ""
+    @State private var sending = false
+    @State private var failed = false
+    @State private var sent = false
+    @State private var tried = false
+    @FocusState private var focus: Field?
+
+    private enum Field { case name, phone, email, message }
+
+    private var cleanName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var cleanPhone: String { phone.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var phoneOK: Bool { cleanPhone.filter(\.isNumber).count >= 7 }
+    private var ready: Bool { !cleanName.isEmpty && phoneOK && !service.isEmpty }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 0) {
+                PlanksBand {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Heading(sent ? "Thank You" : "Book a Service", size: 36, color: .white)
+                        Text(sent ? "Your request is with the shop." : "Call any time or send a request. We'll confirm a time.")
+                            .font(.copyBold(17)).foregroundStyle(.white)
+                    }
+                }
+                if sent { thanks } else { form }
+            }
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .background(Color.white)
+        .navigationTitle("Book")
+        .onAppear(perform: pick)
+        .onChange(of: router.wanted) { pick() }
+    }
+
+    private func pick() {
+        guard let wanted = router.wanted else { return }
+        if Site.home.options.contains(wanted) { service = wanted; sent = false }
+        router.wanted = nil
+    }
+
+    private var form: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            field("Name", error: tried && cleanName.isEmpty ? "Add your name" : nil) {
+                TextField("", text: $name)
+                    .textContentType(.name).submitLabel(.next)
+                    .focused($focus, equals: .name).onSubmit { focus = .phone }
+                    .accessibilityLabel("Name")
+            }
+            field("Phone", error: tried && !phoneOK ? "Add a number we can call" : nil) {
+                TextField("", text: $phone)
+                    .textContentType(.telephoneNumber).keyboardType(.phonePad)
+                    .focused($focus, equals: .phone)
+                    .accessibilityLabel("Phone")
+            }
+            field("Email (optional)") {
+                TextField("", text: $email)
+                    .textContentType(.emailAddress).keyboardType(.emailAddress)
+                    .textInputAutocapitalization(.never).autocorrectionDisabled()
+                    .focused($focus, equals: .email)
+                    .accessibilityLabel("Email, optional")
+            }
+            field("Service", error: tried && service.isEmpty ? "Pick the closest one" : nil) {
+                Menu {
+                    Picker("Service", selection: $service) {
+                        ForEach(Site.home.options, id: \.self) { Text($0).tag($0) }
+                    }
+                } label: {
+                    HStack {
+                        Text(service.isEmpty ? "Select a service" : service)
+                            .font(.copy()).foregroundStyle(service.isEmpty ? Color.charcoal.opacity(0.6) : Color.charcoal)
+                        Spacer()
+                        Image(systemName: "chevron.up.chevron.down").font(.footnote).foregroundStyle(Color.sage)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 28)
+                    .contentShape(Rectangle())
+                }
+                .accessibilityLabel("Service")
+                .accessibilityValue(service.isEmpty ? "None picked" : service)
+            }
+            field("What's wrong with the door? (optional)") {
+                TextField("", text: $message, axis: .vertical)
+                    .lineLimit(4...8)
+                    .focused($focus, equals: .message)
+                    .accessibilityLabel("What's wrong with the door, optional")
+            }
+
+            Button(action: submit) {
+                if sending { ProgressView().tint(.white) } else { Text("Request booking") }
+            }
+            .buttonStyle(Capsule50(fill: .teal))
+            .disabled(sending)
+            .padding(.top, 4)
+
+            if failed {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Could not send that. Please call \(Shop.phoneText) and we will book you right away.")
+                        .font(.copyBold(15, relativeTo: .subheadline)).foregroundStyle(Color(red: 0.62, green: 0.11, blue: 0.11))
+                    Link(destination: Shop.tel) { Label("Call \(Shop.phoneText)", systemImage: "phone.fill") }
+                        .buttonStyle(Capsule50(fill: .charcoal))
+                }
+                .accessibilityElement(children: .contain)
+            }
+
+            Link(destination: Shop.tel) {
+                Text("Emergency? Call \(Shop.phoneText), open 24/7.").font(.copyBold(15, relativeTo: .subheadline)).underline().foregroundStyle(Color.teal)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+        }
+        .padding(20)
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Done") { focus = nil }
+            }
+        }
+    }
+
+    private func field<Content: View>(_ label: String, error: String? = nil, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(label).font(.copyBold(14, relativeTo: .subheadline)).foregroundStyle(Color.deep)
+            content()
+                .font(.copy())
+                .foregroundStyle(Color.charcoal)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 11)
+                .frame(minHeight: 50)
+                .background(Color.surface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(error == nil ? Color.sage : Color(red: 0.62, green: 0.11, blue: 0.11), lineWidth: 1))
+            if let error { Text(error).font(.copy(13, relativeTo: .footnote)).foregroundStyle(Color(red: 0.62, green: 0.11, blue: 0.11)) }
+        }
+    }
+
+    private func submit() {
+        tried = true
+        focus = nil
+        guard ready, !sending else { return }
+        sending = true
+        failed = false
+        let note = message.trimmingCharacters(in: .whitespacesAndNewlines)
+        let body = Booking.body(name: cleanName, phone: cleanPhone, email: email.trimmingCharacters(in: .whitespaces), service: service, message: note)
+        Task {
+            do {
+                try await Booking.send(body)
+                Request.add(Request(service: service, message: note))
+                message = ""; tried = false
+                withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) { sent = true }
+            } catch {
+                failed = true
+            }
+            sending = false
+        }
+    }
+
+    private var thanks: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            HStack(alignment: .top, spacing: 12) {
+                RoundIcon(symbol: "checkmark")
+                // His own thank-you page.
+                Text(Site.pages["/thank-you/"]?.body.plain ?? "We've received your message and will get back to you within the next 24 hours.")
+                    .font(.copyBold()).foregroundStyle(Color.charcoal)
+            }
+            .siteCard()
+            Link(destination: Shop.tel) { Label("Call anytime \(Shop.phoneText)", systemImage: "phone.fill") }
+                .buttonStyle(Capsule50(fill: .charcoal))
+            Button("Send another request") { withAnimation { sent = false } }
+                .buttonStyle(Capsule50(fill: .white, text: .teal, outline: .teal))
+        }
+        .padding(20)
+    }
+}

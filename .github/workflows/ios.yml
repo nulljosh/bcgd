@@ -1,0 +1,51 @@
+name: iPhone app
+# Builds the customer app, walks every screen in the simulator and keeps a picture of each
+# in the "shots" artifact. Only runs when the app or the words it shows change.
+on:
+  push:
+    branches: [main]
+    paths: ['ios/**', 'data/**', 'img/**', 'fonts/**', 'index.html', '.github/workflows/ios.yml']
+  pull_request:
+    branches: [main]
+    paths: ['ios/**', 'data/**', 'img/**', 'fonts/**', 'index.html', '.github/workflows/ios.yml']
+  workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  tour:
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    defaults:
+      run: { working-directory: ios }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Project
+        run: brew install xcodegen >/dev/null 2>&1; xcodegen
+      - name: Build
+        run: |
+          xcodebuild build-for-testing -quiet COMPILER_INDEX_STORE_ENABLE=NO -scheme BestChoice -destination "generic/platform=iOS Simulator" -derivedDataPath build CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= > build.log 2>&1 || { grep -E 'error:' build.log | sort -u | head -30; tail -5 build.log; exit 1; }
+      - name: Start the iPhone
+        run: |
+          D=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']
+          best=sorted(((k,x) for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone') and 'Pro' in x['name'] and 'Max' not in x['name']), key=lambda t:[int(n) for n in t[0].split('iOS-')[1].split('-')])
+          print(best[-1][1]['udid'])")
+          echo "D=$D" >> "$GITHUB_ENV"; xcrun simctl boot "$D"; xcrun simctl bootstatus "$D" -b | tail -1
+          xcrun simctl status_bar "$D" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+      - name: Tour
+        run: |
+          mkdir -p shots
+          TEST_RUNNER_SHOTS="$PWD/shots" xcodebuild test-without-building -scheme BestChoice -destination "platform=iOS Simulator,id=$D" -derivedDataPath build > test.log 2>&1 || F=1
+          grep -E '^QA |error:|Test Case.*(passed|failed)' test.log | sort -u | head -80
+          ls shots | wc -l
+          [ -z "$F" ]
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: |
+            ios/shots
+            ios/test.log
+            ios/build.log

@@ -1,0 +1,260 @@
+import SwiftUI
+import CoreText
+
+// The website's look (brand/tokens.css): teal, deep teal, charcoal, sage and a light grey surface.
+// Headings are Choice Display, our cut of Barlow Condensed; everything else is Open Sans.
+extension Color {
+    static let teal = Color(red: 0x1B / 255, green: 0x59 / 255, blue: 0x59 / 255)
+    static let deep = Color(red: 0x13 / 255, green: 0x40 / 255, blue: 0x40 / 255)
+    static let charcoal = Color(red: 0x3A / 255, green: 0x3E / 255, blue: 0x40 / 255)
+    static let sage = Color(red: 0x8D / 255, green: 0xA6 / 255, blue: 0xA6 / 255)
+    static let surface = Color(red: 0xF2 / 255, green: 0xF2 / 255, blue: 0xF2 / 255)
+    static let ink = Color(red: 0x0E / 255, green: 0x30 / 255, blue: 0x30 / 255)
+    static let planks = Color(red: 0x1D / 255, green: 0x1F / 255, blue: 0x20 / 255)
+}
+
+enum Typeface {
+    static let files = ["BarlowCondensed-Bold", "BarlowCondensed-SemiBold", "OpenSans-Variable"]
+    static let names = ["BarlowCondensed-Bold", "BarlowCondensed-SemiBold", "OpenSansRoman-Regular", "OpenSansRoman-SemiBold", "OpenSansRoman-Bold"]
+
+    /// Fonts are registered here, not in Info.plist. A name that fails to load falls back to the
+    /// system font without a word, so debug builds stop instead.
+    static func register() {
+        for f in files {
+            guard let url = Bundle.main.url(forResource: f, withExtension: "ttf") else { assertionFailure("missing \(f).ttf"); continue }
+            CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+        }
+        for n in names { assert(UIFont(name: n, size: 12) != nil, "font \(n) did not load") }
+    }
+}
+
+extension Font {
+    static func head(_ size: CGFloat, relativeTo style: Font.TextStyle = .title) -> Font {
+        .custom("BarlowCondensed-Bold", size: size, relativeTo: style)
+    }
+    static func subhead(_ size: CGFloat, relativeTo style: Font.TextStyle = .headline) -> Font {
+        .custom("BarlowCondensed-SemiBold", size: size, relativeTo: style)
+    }
+    static func copy(_ size: CGFloat = 16, relativeTo style: Font.TextStyle = .body) -> Font {
+        .custom("OpenSansRoman-Regular", size: size, relativeTo: style)
+    }
+    static func copyBold(_ size: CGFloat = 16, relativeTo style: Font.TextStyle = .body) -> Font {
+        .custom("OpenSansRoman-SemiBold", size: size, relativeTo: style)
+    }
+    static func label(_ size: CGFloat = 14) -> Font {
+        .custom("OpenSansRoman-Bold", size: size, relativeTo: .subheadline)
+    }
+}
+
+// MARK: - Buttons: the site's two capsules. Call is charcoal, Book is teal.
+
+struct Capsule50: ButtonStyle {
+    var fill: Color
+    var text: Color = .white
+    var outline: Color? = nil
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.label(14))
+            .tracking(0.4)
+            .textCase(.uppercase)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .foregroundStyle(text)
+            .padding(.horizontal, 20)
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .background(fill, in: Capsule())
+            .overlay { if let outline { Capsule().strokeBorder(outline, lineWidth: 2) } }
+            .opacity(configuration.isPressed ? 0.8 : 1)
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .animation(.spring(response: 0.3, dampingFraction: 0.6), value: configuration.isPressed)
+    }
+}
+
+/// "CALL ANYTIME (604) 240-0180" and "BOOK A SERVICE", stacked, as under every section of the site.
+struct CallAndBook: View {
+    @Environment(Router.self) private var router
+    var service: String? = nil
+    var onDark = false
+
+    var body: some View {
+        VStack(spacing: 12) {
+            Link(destination: Shop.tel) { Label("Call anytime \(Shop.phoneText)", systemImage: "phone.fill") }
+                .buttonStyle(Capsule50(fill: .charcoal, outline: onDark ? .white : nil))
+            Button { router.book(service) } label: { Label("Book a service", systemImage: "calendar") }
+                .buttonStyle(Capsule50(fill: .teal, outline: onDark ? .white : nil))
+        }
+    }
+}
+
+// MARK: - Pieces
+
+/// Section heading: Choice Display, deep teal, tracking opened a touch like the web cut.
+struct Heading: View {
+    let text: String
+    var size: CGFloat = 30
+    var color: Color = .deep
+    var centered = false
+
+    init(_ text: String, size: CGFloat = 30, color: Color = .deep, centered: Bool = false) {
+        self.text = text; self.size = size; self.color = color; self.centered = centered
+    }
+
+    var body: some View {
+        Text(text)
+            .font(.head(size))
+            .tracking(size * 0.016)
+            .foregroundStyle(color)
+            .multilineTextAlignment(centered ? .center : .leading)
+            .frame(maxWidth: .infinity, alignment: centered ? .center : .leading)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// The site's card: light grey, a deep teal line along the bottom.
+struct SiteCard: ViewModifier {
+    var fill: Color = .surface
+    func body(content: Content) -> some View {
+        content
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(fill)
+            .overlay(alignment: .bottom) { Rectangle().fill(Color.deep).frame(height: 3) }
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+}
+
+extension View {
+    func siteCard(fill: Color = .surface) -> some View { modifier(SiteCard(fill: fill)) }
+}
+
+struct RoundIcon: View {
+    let symbol: String
+    var size: CGFloat = 44
+    var square = false
+
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.system(size: size * 0.42, weight: .semibold))
+            .foregroundStyle(.white)
+            .frame(width: size, height: size)
+            .background(Color.teal, in: RoundedRectangle(cornerRadius: square ? 10 : size / 2, style: .continuous))
+            .accessibilityHidden(true)
+    }
+}
+
+/// The hero's slanted bottom edge.
+struct Slant: Shape {
+    var drop: CGFloat = 28
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        p.move(to: r.origin)
+        p.addLine(to: CGPoint(x: r.maxX, y: r.minY))
+        p.addLine(to: CGPoint(x: r.maxX, y: r.maxY - drop))
+        p.addLine(to: CGPoint(x: r.minX, y: r.maxY))
+        p.closeSubpath()
+        return p
+    }
+}
+
+/// A picture from the website's img folder, which ships inside the app as is.
+struct SitePhoto: View {
+    let path: String
+    var body: some View {
+        if let image = Photos.load(path) {
+            Image(uiImage: image).resizable()
+        } else {
+            Color.surface
+        }
+    }
+}
+
+enum Photos {
+    private static let cache = NSCache<NSString, UIImage>()
+    static func load(_ path: String) -> UIImage? {
+        if let hit = cache.object(forKey: path as NSString) { return hit }
+        guard let url = Bundle.main.resourceURL?.appendingPathComponent("img/\(path)"),
+              let image = UIImage(contentsOfFile: url.path) else { return nil }
+        cache.setObject(image, forKey: path as NSString)
+        return image
+    }
+}
+
+/// The dark wood band behind page titles, as on every page of the site.
+struct PlanksBand<Content: View>: View {
+    var drop: CGFloat = 28
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        content
+            .padding(.horizontal, 20)
+            .padding(.top, 28)
+            .padding(.bottom, 28 + drop)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background {
+                ZStack {
+                    Color.planks
+                    SitePhoto(path: "planks-carbon-oak.webp").scaledToFill()
+                    Color.black.opacity(0.5)
+                }
+            }
+            .clipShape(Slant(drop: drop))
+    }
+}
+
+/// Wrapping row of pills, for the towns.
+struct Flow: Layout {
+    var spacing: CGFloat = 8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let rows = arrange(proposal.width ?? .infinity, subviews)
+        return CGSize(width: proposal.width ?? rows.width, height: rows.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let rows = arrange(bounds.width, subviews)
+        for (i, p) in rows.points.enumerated() {
+            subviews[i].place(at: CGPoint(x: bounds.minX + p.x, y: bounds.minY + p.y), proposal: .unspecified)
+        }
+    }
+
+    private func arrange(_ width: CGFloat, _ subviews: Subviews) -> (points: [CGPoint], width: CGFloat, height: CGFloat) {
+        var points: [CGPoint] = []
+        var x: CGFloat = 0, y: CGFloat = 0, line: CGFloat = 0, widest: CGFloat = 0
+        for s in subviews {
+            let size = s.sizeThatFits(.unspecified)
+            if x > 0 && x + size.width > width { x = 0; y += line + spacing; line = 0 }
+            points.append(CGPoint(x: x, y: y))
+            x += size.width + spacing
+            line = max(line, size.height)
+            widest = max(widest, x - spacing)
+        }
+        return (points, widest, y + line)
+    }
+}
+
+struct Pill: View {
+    let text: String
+    var body: some View {
+        Text(text)
+            .font(.copyBold(14, relativeTo: .subheadline))
+            .foregroundStyle(Color.deep)
+            .padding(.horizontal, 14)
+            .frame(minHeight: 40)
+            .background(Color.surface, in: Capsule())
+            .overlay(Capsule().strokeBorder(Color.sage, lineWidth: 1))
+    }
+}
+
+struct Stars: View {
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(0..<5, id: \.self) { _ in Image(systemName: "star.fill") }
+        }
+        .font(.footnote)
+        .foregroundStyle(Color.teal)
+        .accessibilityElement()
+        .accessibilityLabel("5 out of 5 stars")
+    }
+}

@@ -3,3 +3,6 @@ dist/
 .DS_Store
 dist-switch/
 __pycache__/
+ios/*.xcodeproj
+ios/build/
+ios/shots/
