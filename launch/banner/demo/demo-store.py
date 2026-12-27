@@ -45,16 +45,26 @@ def job(customer, address, detail, status, created, scheduled=None, used=(), com
     return j
 
 jobs = [
-    job("Halvorsen residence", "20418 Cedar Ridge Way", "Broken spring, 16x7 double door", "Scheduled", at(-2), at(0, 9),
+    job("Halvorsen residence", "20418 Cedar Ridge Way", "(604) 555-0119\nBroken spring, 16x7 double door", "Scheduled", at(-2), at(0, 9),
         [("Torsion spring .225 x 2\" x 24\"LH", 1), ("Torsion spring .225 x 2\" x 24\"RH", 1), ("Cable 7' door", 2)]),
     job("Okafor residence", "7731 Willow Bend Cres", "Opener install, belt drive", "Scheduled", at(-3), at(0, 13),
         [("LiftMaster 87504-267", 1)]),
     job("Ridgeway Self Storage", "4400 Industrial Ave, Unit 12", "Rollers and seal on 4 bays", "Paid", at(-9), at(-4, 10),
         [("Roller 2\" nylon, 13-ball", 20), ("Weather seal 16'", 2)], completed=at(-4)),
-    job("Maple Ridge storefront", "118 Main St", "Quote: new insulated door 9x8", "Quote", at(-1)),
-    job("Dhillon residence", "3305 Fernwood Pl", "(604) 555-0142\nMaintenance\nNoisy door, tune-up", "Lead", at(0)),
-    job("Priya Nair", "", "(604) 555-0178\nSprings\nDoor won't open, loud bang last night\nSent from the iPhone app", "Lead", at(0)),
+    job("Maple Ridge storefront", "118 Main St", "(604) 555-0163\nQuote: new insulated door 9x8", "Quote", at(-1)),
+    job("Dhillon residence", "3305 Fernwood Pl", "(604) 555-0142\nMaintenance\nNoisy door, tune-up", "Lead", at(-0.1)),
+    job("Priya Nair", "", "(604) 555-0178\nSprings\nDoor won't open, loud bang last night\nSent from the iPhone app", "Lead", at(-0.01)),
     job("Bergstrom residence", "9902 Hillview Dr", "Cable snapped, door crooked", "Complete", at(-6), at(-1, 11),
         [("Cable 8' door", 2), ("Bottom bracket pair", 1)], completed=at(-1)),
 ]
-print(json.dumps({"parts": parts, "jobs": jobs, "history": []}))
+def change(part, delta, reason, when):
+    return {"id": U(), "date": when, "partName": part, "delta": delta, "reason": reason}
+
+history = [
+    change("Cable 8' door", -2, "Bergstrom residence", at(-1, 11)),
+    change("Bottom bracket pair", -1, "Bergstrom residence", at(-1, 11)),
+    change("Roller 2\" nylon, 13-ball", 30, "Received", at(-2)),
+    change("Weather seal 16'", -2, "Ridgeway Self Storage", at(-4)),
+    change("LiftMaster remote 893MAX", 4, "Received", at(-5)),
+]
+print(json.dumps({"parts": parts, "jobs": jobs, "history": history}))

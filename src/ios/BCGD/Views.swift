@@ -12,7 +12,7 @@ struct DashboardView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 32) {
-                    LazyVGrid(columns: Grid.tiles, spacing: 12) {
+                    LazyVGrid(columns: Grid.stats, spacing: 12) {
                         StatTile(label: "Parts in stock", value: store.parts.reduce(0) { $0 + $1.quantity }, symbol: "shippingbox")
                         StatTile(label: "Low stock", value: store.lowStockParts.count, symbol: "exclamationmark.triangle", alert: !store.lowStockParts.isEmpty)
                         StatTile(label: "Open jobs", value: store.jobs.filter { $0.status != .paid }.count, symbol: "list.clipboard")
@@ -22,9 +22,15 @@ struct DashboardView: View {
                         if store.newLeads.isEmpty {
                             EmptyTile(symbol: "tray", text: "No new bookings from the website or the app")
                         } else {
-                            LazyVGrid(columns: Grid.cards, spacing: 12) {
-                                ForEach(store.newLeads.prefix(4)) { job in
-                                    NavigationLink(value: job.id) { JobCard(job: job, showsAge: true) }.buttonStyle(.plain)
+                            // Redrawn each minute so "2 minutes ago" stays true.
+                            TimelineView(.everyMinute) { _ in
+                                LazyVGrid(columns: Grid.cards, spacing: 12) {
+                                    ForEach(store.newLeads.prefix(4)) { job in
+                                        NavigationLink(value: job.id) {
+                                            JobCard(job: job, age: "Came in " + job.created.formatted(.relative(presentation: .named)))
+                                        }
+                                        .buttonStyle(.plain)
+                                    }
                                 }
                             }
                             if store.newLeads.count > 4 {
@@ -47,8 +53,12 @@ struct DashboardView: View {
                                         if let when = job.scheduled {
                                             Text(when.formatted(.dateTime.weekday(.abbreviated).hour().minute()))
                                                 .font(.footnote).monospacedDigit().foregroundStyle(.secondary)
+                                                .fixedSize()
                                         }
                                     }
+                                    .padding(.vertical, 12)
+                                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                                    .contentShape(Rectangle())
                                 }
                                 .buttonStyle(.plain)
                             }
@@ -72,11 +82,12 @@ struct DashboardView: View {
                             HStack {
                                 Text("Stock value at cost")
                                 Spacer()
-                                Text("$" + money(value)).font(.body.weight(.semibold)).monospacedDigit()
+                                Text("$" + (Double(value) / 100).formatted(.number.grouping(.automatic).precision(.fractionLength(2))))
+                                    .font(.body.weight(.semibold)).monospacedDigit()
                             }
                             .cardBackground()
                             if store.unpricedParts > 0 {
-                                Text("\(store.unpricedParts) parts have no cost yet, so they count as zero.").font(.footnote).foregroundStyle(.secondary)
+                                Text(store.unpricedParts == 1 ? "1 part has no cost yet, so it counts as zero." : "\(store.unpricedParts) parts have no cost yet, so they count as zero.").font(.footnote).foregroundStyle(.secondary)
                             }
                         }
                     }
@@ -94,7 +105,10 @@ struct DashboardView: View {
                                     }
                                     Spacer()
                                     Text(change.date.formatted(.relative(presentation: .named))).font(.footnote).foregroundStyle(.secondary)
+                                        .fixedSize()
                                 }
+                                .padding(.vertical, 12)
+                                .frame(minHeight: 44)
                             }
                         }
                     }
@@ -116,12 +130,34 @@ struct DashboardView: View {
 
 /// How many jobs sit at each step, as one bar. A step with nothing in it still shows, so the order reads.
 struct PipelineBar: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let jobs: [Job]
 
+    private func count(_ status: JobStatus) -> Int { jobs.filter { $0.status == status }.count }
+
     var body: some View {
+        // Five words side by side stop fitting at the largest text sizes: list them instead.
+        if typeSize.isAccessibilitySize {
+            VStack(spacing: 8) {
+                ForEach(JobStatus.allCases, id: \.self) { status in
+                    HStack {
+                        Text(status.rawValue)
+                        Spacer()
+                        Text("\(count(status))").fontWeight(.bold).monospacedDigit()
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+            .cardBackground()
+        } else {
+            bar
+        }
+    }
+
+    private var bar: some View {
         HStack(alignment: .top, spacing: 4) {
             ForEach(JobStatus.allCases, id: \.self) { status in
-                let count = jobs.filter { $0.status == status }.count
+                let count = count(status)
                 VStack(spacing: 8) {
                     Text("\(count)")
                         .font(.system(size: 22, weight: .bold, design: .rounded)).monospacedDigit()
@@ -398,28 +434,22 @@ struct JobCard: View {
     let job: Job
     var showsStatus = false
     var showsRoute = false
-    var showsAge = false
+    var age: String? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(job.customer).font(.body.weight(.semibold)).lineLimit(1)
             if showsStatus { StatusPill(status: job.status) }
-            if showsAge { fact("clock", "Came in " + job.created.formatted(.relative(presentation: .named))) }
+            if let age { fact("clock", age) }
             if let service = job.service { fact("wrench.and.screwdriver", service) }
             if !job.address.isEmpty { fact("mappin", job.address) }
             if let who = job.assignee.flatMap({ store.crewNames[$0] }) { fact("person", who) }
             if let date = job.scheduled { fact("clock", date.formatted(date: .abbreviated, time: .shortened)) }
             if !job.parts.isEmpty { fact("shippingbox", "\(job.parts.reduce(0) { $0 + $1.quantity }) parts") }
-            HStack(spacing: 8) {
-                if let next = job.status.next {
-                    Button(next.rawValue, systemImage: "arrow.right") { store.advance(job.id) }
-                }
-                if let url = job.callURL {
-                    Link(destination: url) { Label("Call", systemImage: "phone") }
-                }
-                if showsRoute, let url = job.routeURL {
-                    Link(destination: url) { Label("Route", systemImage: "arrow.triangle.turn.up.right.diamond") }
-                }
+            // Call and Route shrink to their icons when the words would push past the card.
+            ViewThatFits(in: .horizontal) {
+                actions(iconsOnly: false)
+                actions(iconsOnly: true)
             }
             .buttonStyle(.bordered)
             .buttonBorderShape(.capsule)
@@ -428,6 +458,28 @@ struct JobCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .cardBackground()
         .contentShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+    }
+
+    private func actions(iconsOnly: Bool) -> some View {
+        HStack(spacing: 8) {
+            if let next = job.status.next {
+                Button(next.rawValue, systemImage: "arrow.right") { store.advance(job.id) }
+            }
+            if let url = job.callURL {
+                Link(destination: url) { action("Call", "phone", iconOnly: iconsOnly) }
+            }
+            if showsRoute, let url = job.routeURL {
+                Link(destination: url) { action("Route", "arrow.triangle.turn.up.right.diamond", iconOnly: iconsOnly) }
+            }
+        }
+    }
+
+    @ViewBuilder private func action(_ title: String, _ symbol: String, iconOnly: Bool) -> some View {
+        if iconOnly {
+            Label(title, systemImage: symbol).labelStyle(.iconOnly)
+        } else {
+            Label(title, systemImage: symbol)
+        }
     }
 
     private func fact(_ symbol: String, _ text: String) -> some View {

@@ -30,8 +30,10 @@ jobs:
           done
       - name: Projects
         run: |
-          brew install xcodegen >/dev/null 2>&1
-          (cd src/ios && xcodegen) && (cd src/macos && xcodegen)
+          # The release download: Homebrew has no Intel bottle and compiles it for minutes.
+          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.46.0/xcodegen.zip
+          unzip -q -o "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          (cd src/ios && "$RUNNER_TEMP/xcodegen/bin/xcodegen") && (cd src/macos && "$RUNNER_TEMP/xcodegen/bin/xcodegen")
       - name: Build the iPhone app
         # The Icon Composer icon needs a newer Xcode than this runner's default, so build without it.
         run: |

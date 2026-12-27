@@ -50,8 +50,8 @@ struct BCGDApp: App {
 
     private func authenticate() {
         #if DEBUG
-        if UserDefaults.standard.bool(forKey: "skipLock") { unlocked = true; return } // QA on a simulator with someone else's passcode
         tab = UserDefaults.standard.integer(forKey: "qaTab") // screenshots: launch with -qaTab 2 to open Inventory
+        if UserDefaults.standard.bool(forKey: "skipLock") { unlocked = true; return } // QA on a simulator with someone else's passcode
         #endif
         let context = LAContext()
         var error: NSError?

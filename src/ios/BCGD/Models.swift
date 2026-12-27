@@ -99,20 +99,27 @@ extension Job {
 }
 
 extension Job {
+    /// A North American number anywhere in the notes. Dates, model numbers and postal codes are not.
+    private static let phonePattern = try! NSRegularExpression(
+        pattern: #"(?<![0-9])(?:\+?1[ .-]?)?\(?[2-9][0-9]{2}\)?[ .-]?[0-9]{3}[ .-]?[0-9]{4}(?![0-9])"#)
+    /// The choices on the booking form, the same on the website and in the customer app.
+    private static let bookable: Set<String> = ["Garage Door Repair", "Maintenance", "Emergency Repair", "Springs", "Cables",
+                                                "Rollers", "Hinges", "Track", "Panels", "Keypads", "Clickers", "Weather Strips"]
+
     /// The customer's number, when the notes carry one. Website and app bookings put it on the first line.
     var phone: String? {
-        detail.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.first { line in
-            [7, 10, 11].contains(line.filter(\.isNumber).count) && line.allSatisfy { $0.isNumber || " ()-+.".contains($0) }
-        }
+        let all = NSRange(detail.startIndex..., in: detail)
+        guard let found = Job.phonePattern.firstMatch(in: detail, range: all), let range = Range(found.range, in: detail) else { return nil }
+        return String(detail[range])
     }
 
     var callURL: URL? { phone.flatMap { URL(string: "tel:" + $0.filter { $0.isNumber || $0 == "+" }) } }
 
-    /// What a booking asked for: the line after the phone number, e.g. "Springs".
+    /// What a booking asked for: the choice written under the phone number, e.g. "Springs".
     var service: String? {
-        guard status == .lead, phone != nil else { return nil }
         let lines = detail.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }
-        return lines.first == phone && lines.count > 1 && lines[1].count <= 40 ? lines[1] : nil
+        guard status == .lead, lines.count > 1, let phone, lines[0].contains(phone), Job.bookable.contains(lines[1]) else { return nil }
+        return lines[1]
     }
 }
 

@@ -54,6 +54,14 @@ import Foundation
         assert(typed.phone == nil, "a date is not a phone number")
         typed.detail = "Ask for Kim\n+1 (604) 555-0142"
         assert(typed.callURL?.absoluteString == "tel:+16045550142" && typed.service == nil, "a number further down still dials")
+        for notes in ["Model 87504-267", "Burnaby V5H 4M1, 90210-1234", "555-0142", "Order 12345678901234"] {
+            typed.detail = notes
+            assert(typed.phone == nil, "\(notes) is not a phone number")
+        }
+        typed.detail = "cell 604-555-0142 ext 2"
+        assert(typed.phone == "604-555-0142", "a number with words around it still dials")
+        typed.detail = "(604) 555-0142\nGate is on the left"
+        assert(typed.service == nil, "a second line that is not a booking choice is not a service")
         // Dashboard numbers
         let shop = Store()
         var priced = Part(name: "Priced", category: "Cables", quantity: 3); priced.costCents = 1000
