@@ -146,7 +146,7 @@ struct MoreRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: symbol).font(.body.weight(.semibold)).foregroundStyle(Color.teal).frame(width: 28)
+            Image(systemName: symbol).font(.body.weight(.semibold)).foregroundStyle(Color.teal).frame(width: 28).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.copyBold()).foregroundStyle(Color.deep).multilineTextAlignment(.leading)
                 if let detail { Text(detail).font(.copy(14, relativeTo: .subheadline)).foregroundStyle(Color.charcoal).multilineTextAlignment(.leading) }

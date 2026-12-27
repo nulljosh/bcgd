@@ -4,7 +4,6 @@ import SwiftUI
 struct MoreView: View {
     @EnvironmentObject private var router: Router
     @State private var requests: [Request] = []
-    @State private var open: String?
 
     var body: some View {
         ScrollViewReader { proxy in page.qaScroll(proxy) }
@@ -23,7 +22,7 @@ struct MoreView: View {
                     contact
                     if !requests.isEmpty { sent }
                     towns.id("towns")
-                    questions.id("questions")
+                    Questions().id("questions")
                     links.id("links")
                     Text("© \(Calendar.current.component(.year, from: Date()).formatted(.number.grouping(.never))) \(Shop.name)")
                         .font(.copy(13, relativeTo: .footnote)).foregroundStyle(Color.charcoal)
@@ -70,40 +69,6 @@ struct MoreView: View {
                 ForEach(Site.home.areas) { town in
                     NavigationLink(value: Route.area(town.slug)) { Pill(text: town.name) }.buttonStyle(.plain)
                 }
-            }
-        }
-    }
-
-    private var questions: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Heading("Questions", size: 26)
-            ForEach(Site.home.faq) { item in
-                let shown = open == item.q
-                VStack(alignment: .leading, spacing: 0) {
-                    Button {
-                        withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { open = shown ? nil : item.q }
-                    } label: {
-                        HStack(spacing: 12) {
-                            Text(item.q).font(.copyBold()).foregroundStyle(Color.deep).multilineTextAlignment(.leading)
-                            Spacer(minLength: 0)
-                            Image(systemName: "chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(Color.teal)
-                                .rotationEffect(.degrees(shown ? 180 : 0))
-                        }
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityHint(shown ? "Hides the answer" : "Shows the answer")
-                    if shown {
-                        Text(item.a).font(.copy()).foregroundStyle(Color.charcoal).padding(.top, 4).padding(.bottom, 8)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 4)
-                .background(Color.surface)
-                .overlay(alignment: .bottom) { Rectangle().fill(Color.deep).frame(height: 3) }
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
         }
     }
@@ -156,5 +121,45 @@ struct ReviewsView: View {
         .background(Color.white)
         .navigationTitle("Reviews")
         .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// His questions and answers, one open at a time: on the homepage and on Contact, as on the site.
+struct Questions: View {
+    @State private var open: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Heading("Questions", size: 26)
+            ForEach(Site.home.faq) { item in
+                let shown = open == item.q
+                VStack(alignment: .leading, spacing: 0) {
+                    Button {
+                        withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { open = shown ? nil : item.q }
+                    } label: {
+                        HStack(spacing: 12) {
+                            Text(item.q).font(.copyBold()).foregroundStyle(Color.deep).multilineTextAlignment(.leading)
+                            Spacer(minLength: 0)
+                            Image(systemName: "chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(Color.teal)
+                                .rotationEffect(.degrees(shown ? 180 : 0))
+                                .accessibilityHidden(true)
+                        }
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint(shown ? "Hides the answer" : "Shows the answer")
+                    if shown {
+                        Text(item.a).font(.copy()).foregroundStyle(Color.charcoal).padding(.top, 4).padding(.bottom, 8)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 4)
+                .background(Color.surface)
+                .overlay(alignment: .bottom) { Rectangle().fill(Color.deep).frame(height: 3) }
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            }
+        }
     }
 }

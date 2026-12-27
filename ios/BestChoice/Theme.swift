@@ -61,14 +61,14 @@ struct Capsule50: ButtonStyle {
             .font(.label(14))
             .tracking(0.4)
             .textCase(.uppercase)
-            .lineLimit(2)
             .multilineTextAlignment(.center)
             .foregroundStyle(text)
             .padding(.horizontal, 20)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity, minHeight: 50)
-            .background(fill, in: Capsule())
-            .overlay { if let outline { Capsule().strokeBorder(outline, lineWidth: 2) } }
+            // A capsule at one line; a label that wraps at large text keeps its corners off the glyph.
+            .background(fill, in: RoundedRectangle(cornerRadius: 25))
+            .overlay { if let outline { RoundedRectangle(cornerRadius: 25).strokeBorder(outline, lineWidth: 2) } }
             .opacity(configuration.isPressed ? 0.8 : 1)
             .scaleEffect(configuration.isPressed ? 0.98 : 1)
             .animation(.spring(response: 0.3, dampingFraction: 0.6), value: configuration.isPressed)
@@ -209,9 +209,10 @@ struct PlanksBand<Content: View>: View {
     }
 }
 
-/// Wrapping row of pills, for the towns.
+/// Wrapping row of pills, for the towns. The homepage centres its rows; a form lines them up.
 struct Flow: Layout {
     var spacing: CGFloat = 8
+    var centered = false
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let rows = arrange(proposal.width ?? .infinity, subviews)
@@ -220,9 +221,15 @@ struct Flow: Layout {
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         let rows = arrange(bounds.width, subviews)
+        // How far each row reaches, to share out the space left beside it.
+        var ends: [CGFloat: CGFloat] = [:]
+        for (i, p) in rows.points.enumerated() {
+            ends[p.y] = max(ends[p.y] ?? 0, p.x + min(subviews[i].sizeThatFits(.unspecified).width, bounds.width))
+        }
         for (i, p) in rows.points.enumerated() {
             let wide = subviews[i].sizeThatFits(.unspecified).width > bounds.width
-            subviews[i].place(at: CGPoint(x: bounds.minX + p.x, y: bounds.minY + p.y), proposal: wide ? ProposedViewSize(width: bounds.width, height: nil) : .unspecified)
+            let indent = centered ? max(0, bounds.width - (ends[p.y] ?? 0)) / 2 : 0
+            subviews[i].place(at: CGPoint(x: bounds.minX + indent + p.x, y: bounds.minY + p.y), proposal: wide ? ProposedViewSize(width: bounds.width, height: nil) : .unspecified)
         }
     }
 

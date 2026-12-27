@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The homepage, section for section and in the site's colours: hero and video, the sage card,
-/// three generations, services, how a call works, why us, job photos, reviews, towns, footer.
+/// three generations, services, how a call works, why us, job photos, reviews, towns, questions, footer.
 struct HomeView: View {
     @EnvironmentObject private var router: Router
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -28,6 +28,7 @@ struct HomeView: View {
                 jobs.id("jobs")
                 reviews.id("reviews")
                 areas.id("areas")
+                Questions().padding(.horizontal, 20).padding(.bottom, 40).id("questions")
                 footer.id("footer")
             }
         }
@@ -107,8 +108,7 @@ struct HomeView: View {
         VStack(spacing: 16) {
             Heading(home.three.title, size: 32, color: .white, centered: true)
             Text(home.three.text).font(.copy(17)).foregroundStyle(.white).multilineTextAlignment(.center)
-            Button { router.book() } label: { Label("Book a service", systemImage: "calendar") }
-                .buttonStyle(Capsule50(fill: .charcoal, outline: .white))
+            CallAndBook(onDark: true)
         }
         .padding(.horizontal, 24)
         .padding(.vertical, 56)
@@ -278,7 +278,7 @@ struct HomeView: View {
     private var areas: some View {
         VStack(spacing: 16) {
             Heading("Areas We Serve", centered: true)
-            Flow {
+            Flow(centered: true) {
                 ForEach(home.areas) { town in
                     NavigationLink(value: Route.area(town.slug)) { Pill(text: town.name) }.buttonStyle(.plain)
                 }
@@ -296,7 +296,7 @@ struct HomeView: View {
             Link(destination: Shop.mailto) { Text(Shop.email).font(.copy(15, relativeTo: .subheadline)).foregroundStyle(.white).frame(minHeight: 44) }
                 .buttonStyle(.plain)
             Text("Langley, BC · Open 24/7").font(.copy(14, relativeTo: .subheadline)).foregroundStyle(.white)
-            Flow {
+            Flow(centered: true) {
                 ForEach(Shop.social, id: \.url) { account in
                     Link(destination: account.url) {
                         Text(account.name)

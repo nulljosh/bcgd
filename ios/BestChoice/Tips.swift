@@ -66,9 +66,13 @@ struct PageView: View {
                 VStack(spacing: 0) {
                     // The id reloads the words when the phone's text size changes.
                     Article(html: Self.html(page), go: follow).id(typeSize)
-                    HStack(spacing: 10) {
+                    // Side by side, Call takes only what it needs; at the largest text sizes they stack.
+                    let stacked = typeSize.isAccessibilitySize
+                    let bar = stacked ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
+                    bar {
                         Link(destination: Shop.tel) { Label("Call", systemImage: "phone.fill") }
                             .buttonStyle(Capsule50(fill: .charcoal))
+                            .fixedSize(horizontal: !stacked, vertical: false)
                         Button { router.book() } label: { Label("Book a service", systemImage: "calendar") }
                             .buttonStyle(Capsule50(fill: .teal))
                     }

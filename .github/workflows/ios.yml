@@ -20,8 +20,14 @@ jobs:
       run: { working-directory: ios }
     steps:
       - uses: actions/checkout@v4
+      # The newest Xcode on the image, as a store build would use: the app looks like it does on a current iPhone.
+      - run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
       - name: Project
-        run: brew install xcodegen >/dev/null 2>&1; xcodegen
+        # The release download: Homebrew has no Intel bottle and compiles it for minutes.
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.46.0/xcodegen.zip
+          unzip -q -o "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          "$RUNNER_TEMP/xcodegen/bin/xcodegen"
       - name: Build
         run: |
           xcodebuild build-for-testing -quiet COMPILER_INDEX_STORE_ENABLE=NO -scheme BestChoice -destination "generic/platform=iOS Simulator" -derivedDataPath build CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= > build.log 2>&1 || { grep -E 'error:' build.log | sort -u | head -30; tail -5 build.log; exit 1; }
@@ -41,10 +47,14 @@ jobs:
       - name: Tour
         run: |
           mkdir -p shots
+          NSUnbufferedIO=YES TEST_RUNNER_SHOTS="$PWD/shots" xcodebuild test-without-building -scheme BestChoice -destination "platform=iOS Simulator,id=$D" -derivedDataPath build > test.log 2>&1 & T=$!
+          # Film the walk-through only, not the minutes of installing before it.
+          while kill -0 $T 2>/dev/null && ! grep -q "testTour\]' started" test.log; do sleep 1; done
           xcrun simctl io "$D" recordVideo --codec=h264 --force "$PWD/tour.mp4" & REC=$!
-          TEST_RUNNER_SHOTS="$PWD/shots" xcodebuild test-without-building -scheme BestChoice -destination "platform=iOS Simulator,id=$D" -derivedDataPath build > test.log 2>&1 || F=1
+          while kill -0 $T 2>/dev/null && ! grep -qE "testTour\]' (passed|failed)" test.log; do sleep 1; done
           # An interrupt, not a kill: the recorder has to finish writing the file.
-          kill -INT $REC; wait $REC || true
+          kill -INT $REC 2>/dev/null || true; wait $REC 2>/dev/null || true
+          wait $T || F=1
           grep -E '^QA |error:|Test Case.*(passed|failed)' test.log | sort -u | head -80
           ls shots | wc -l
           cp ~/Library/Logs/DiagnosticReports/BestChoice*.ips shots/ 2>/dev/null || true

@@ -64,7 +64,7 @@ final class Tour: XCTestCase {
         tap(button("Garage Door Repair"), "the repair result")
         see("Signs you need this"); shot("service")
         tap(button("Read more about"), "read more")
-        check(app.webViews.firstMatch.waitForExistence(timeout: 10), "his page opens"); shot("service-page")
+        check(app.webViews.staticTexts.firstMatch.waitForExistence(timeout: 30), "his page opens"); shot("service-page")
         back(); back()
         if app.buttons["Cancel"].exists { app.buttons["Cancel"].tap() }
 
@@ -83,9 +83,9 @@ final class Tour: XCTestCase {
         see("Thank You"); shot("book-thanks")
 
         // Tips: the list and one post
-        tab("Tips"); check(app.buttons.count > 3, "posts listed"); shot("tips")
+        tab("Tips"); check(app.scrollViews.buttons.firstMatch.waitForExistence(timeout: 8) && app.scrollViews.buttons.count > 3, "posts listed"); shot("tips")
         tap(app.scrollViews.buttons.firstMatch, "first post")
-        check(app.webViews.firstMatch.waitForExistence(timeout: 10), "post opens"); shot("post")
+        check(app.webViews.staticTexts.firstMatch.waitForExistence(timeout: 30), "post opens"); shot("post")
         app.webViews.firstMatch.swipeUp(); shot("post-body")
         back()
 
@@ -101,7 +101,10 @@ final class Tour: XCTestCase {
     func testArticleLink() {
         app.launchArguments = ["-dryRun", "YES", "-qaOpen", "page:/services/"]
         app.launch()
-        tap(app.webViews.links["Garage Door Repair"].firstMatch, "a link inside his services page")
+        // The first web page on a cold simulator takes its time.
+        let link = app.webViews.links["Garage Door Repair"].firstMatch
+        check(link.waitForExistence(timeout: 40), "his services page shows its links")
+        tap(link, "a link inside his services page")
         see("Signs you need this"); shot("article-link")
     }
 }
