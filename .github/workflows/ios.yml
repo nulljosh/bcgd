@@ -47,6 +47,7 @@ jobs:
           kill -INT $REC; wait $REC || true
           grep -E '^QA |error:|Test Case.*(passed|failed)' test.log | sort -u | head -80
           ls shots | wc -l
+          cp ~/Library/Logs/DiagnosticReports/BestChoice*.ips shots/ 2>/dev/null || true
           [ -z "$F" ]
       - uses: actions/upload-artifact@v4
         if: always()

@@ -15,15 +15,15 @@ extension Color {
 }
 
 enum Typeface {
-    static let files = ["BarlowCondensed-Bold", "BarlowCondensed-SemiBold", "OpenSans-Variable"]
-    static let names = ["BarlowCondensed-Bold", "BarlowCondensed-SemiBold", regular, "OpenSansRoman-SemiBold", "OpenSansRoman-Bold"]
-    /// The variable font's default face goes by either name, depending on the system.
-    static var regular: String { ["OpenSans-Regular", "OpenSansRoman-Regular"].first { UIFont(name: $0, size: 12) != nil } ?? "OpenSans-Regular" }
+    /// Each file is named after the font inside it. The Open Sans weights are cut from the variable
+    /// font into real files, because a variable font's weights go by different names on a Mac and
+    /// an iPhone.
+    static let names = ["BarlowCondensed-Bold", "BarlowCondensed-SemiBold", "OpenSans-Regular", "OpenSans-SemiBold", "OpenSans-Bold"]
 
     /// Fonts are registered here, not in Info.plist. A name that fails to load falls back to the
     /// system font without a word, so debug builds stop instead.
     static func register() {
-        for f in files {
+        for f in names {
             guard let url = Bundle.main.url(forResource: f, withExtension: "ttf") else { assertionFailure("missing \(f).ttf"); continue }
             CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
         }
@@ -39,13 +39,13 @@ extension Font {
         .custom("BarlowCondensed-SemiBold", size: size, relativeTo: style)
     }
     static func copy(_ size: CGFloat = 16, relativeTo style: Font.TextStyle = .body) -> Font {
-        .custom(Typeface.regular, size: size, relativeTo: style)
+        .custom("OpenSans-Regular", size: size, relativeTo: style)
     }
     static func copyBold(_ size: CGFloat = 16, relativeTo style: Font.TextStyle = .body) -> Font {
-        .custom("OpenSansRoman-SemiBold", size: size, relativeTo: style)
+        .custom("OpenSans-SemiBold", size: size, relativeTo: style)
     }
     static func label(_ size: CGFloat = 14) -> Font {
-        .custom("OpenSansRoman-Bold", size: size, relativeTo: .subheadline)
+        .custom("OpenSans-Bold", size: size, relativeTo: .subheadline)
     }
 }
 
