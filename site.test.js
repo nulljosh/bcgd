@@ -37,7 +37,8 @@ test('the switch-day build points only at bcgaragedoors.ca and carries his tags'
   execFileSync('node', [join(__dirname, 'build.js')], { env: { ...process.env, SITE: 'https://bcgaragedoors.ca' } });
   const out = join(__dirname, 'dist-switch');
   const files = fs.readdirSync(out, { recursive: true }).filter(f => f.endsWith('.html') && !/^(brand|support)\//.test(f));
-  assert.equal(files.length, pages.filter(([f]) => !/^(brand|support)\//.test(f)).length);
+  // app/ is our preview of the customer app and stays off his domain.
+  assert.equal(files.length, pages.filter(([f]) => !/^(brand|support|app)\//.test(f)).length);
   for (const f of files) {
     const h = fs.readFileSync(join(out, f), 'utf8');
     assert.doesNotMatch(h, /bcgd\.jaybulb\.com/, f);
