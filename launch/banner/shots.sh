@@ -19,8 +19,14 @@ for pair in 0:today 1:dashboard 1:dashboard-lower 2:inventory 3:jobs; do
   n=${pair%%:*}; name=${pair#*:}
   xcrun simctl terminate $DEV $BID 2>/dev/null || true
   # The dashboard is taller than the screen now: -qaBottom opens it scrolled to the end.
-  xcrun simctl launch $DEV $BID -skipLock YES -qaTab $n -qaBottom $([[ $name == *lower ]] && echo YES || echo NO) >/dev/null
+  xcrun simctl launch $DEV $BID -skipLock YES -inShop YES -qaTab $n -qaBottom $([[ $name == *lower ]] && echo YES || echo NO) >/dev/null
   sleep ${WAIT:-3}
   xcrun simctl io $DEV screenshot --type=png $OUT/4-$name.png >/dev/null 2>&1
   echo "$OUT/4-$name.png"
 done
+# The first screen a customer sees: booking a visit. -dryRun sends nothing.
+xcrun simctl terminate $DEV $BID 2>/dev/null || true
+xcrun simctl launch $DEV $BID -inShop NO -dryRun YES >/dev/null
+sleep ${WAIT:-3}
+xcrun simctl io $DEV screenshot --type=png $OUT/4-booking.png >/dev/null 2>&1
+echo "$OUT/4-booking.png"

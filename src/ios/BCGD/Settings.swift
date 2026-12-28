@@ -7,6 +7,9 @@ struct SettingsView: View {
     @Environment(Store.self) private var store
     @Environment(Account.self) private var account
     @AppStorage("reorderEmail") private var reorderEmail = ""
+    #if os(iOS)
+    @AppStorage("inShop") private var inShop = true
+    #endif
     @State private var importing = false
     @State private var importResult: String?
     @State private var resetting = false
@@ -66,6 +69,12 @@ struct SettingsView: View {
                         }
                         .buttonStyle(.plain)
                     }
+                    #if os(iOS)
+                    Shelf("Customers", symbol: "person") {
+                        Button { inShop = false } label: { ActionTile("Show the booking screen", symbol: "calendar") }
+                            .buttonStyle(.plain)
+                    }
+                    #endif
                     Shelf("About", symbol: "info.circle") {
                         HStack {
                             Image(systemName: "door.garage.closed").font(.title2).foregroundStyle(Color.doorstock)

@@ -7,17 +7,34 @@ struct BCGDApp: App {
     @State private var account: Account
     @State private var unlocked = false
     @State private var tab = 0
+    @State private var signingIn = false
+    /// Which side of the app is open: the shop's stock and jobs, or a customer booking a visit.
+    @AppStorage("inShop") private var inShop = false
 
     init() {
+        // Anyone already keeping stock here goes on opening straight to it.
+        let kept = UserDefaults.standard.data(forKey: "bcgd.store") != nil
         let store = Store()
+        let account = Account(store: store)
         _store = State(initialValue: store)
-        _account = State(initialValue: Account(store: store))
+        _account = State(initialValue: account)
+        _inShop = AppStorage(wrappedValue: kept || account.signedIn, "inShop")
+        Font.loadBrand()
+        #if DEBUG
+        QA.reset()
+        #endif
     }
 
     var body: some Scene {
         WindowGroup {
             Group {
-                if unlocked {
+                if !inShop {
+                    BookingView()
+                        .environment(\.shopSignIn) { if account.signedIn { inShop = true } else { signingIn = true } }
+                        .sheet(isPresented: $signingIn, onDismiss: { if account.signedIn { unlocked = true; inShop = true } }) {
+                            SignInSheet().environment(account)
+                        }
+                } else if unlocked {
                     TabView(selection: $tab) {
                         TodayView()
                             .tabItem { Label("Today", systemImage: "sun.max") }.tag(0)
@@ -47,7 +64,9 @@ struct BCGDApp: App {
                     LockScreen(unlocked: $unlocked)
                 }
             }
-            .task { authenticate() }
+            .task(id: inShop) { if inShop, !unlocked { authenticate() } }
+            // The shop's website is light only, and so are its booking screens.
+            .preferredColorScheme(inShop ? nil : .light)
         }
     }
 
@@ -62,7 +81,7 @@ struct BCGDApp: App {
             unlocked = true // ponytail: no passcode/biometrics set on device, don't lock the shop out
             return
         }
-        context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: "Unlock Doorstock") { success, _ in
+        context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: "Unlock the shop") { success, _ in
             DispatchQueue.main.async { unlocked = success }
         }
     }
@@ -72,22 +91,25 @@ struct BCGDApp: App {
 
 private struct LockScreen: View {
     @Binding var unlocked: Bool
+    @AppStorage("inShop") private var inShop = true
 
     var body: some View {
         VStack(spacing: 16) {
             Image(systemName: "lock.shield")
                 .font(.system(size: 44))
                 .foregroundStyle(Color.doorstock)
-            Text("Doorstock is locked")
+            Text("The shop is locked")
                 .font(.headline)
             Button("Unlock") {
                 let context = LAContext()
-                context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: "Unlock Doorstock") { success, _ in
+                context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: "Unlock the shop") { success, _ in
                     DispatchQueue.main.async { unlocked = success }
                 }
             }
             .buttonStyle(.borderedProminent)
             .tint(.doorstock)
+            Button("Book a visit instead") { inShop = false }
+                .tint(.doorstock)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(.systemBackground))

@@ -121,7 +121,7 @@ import SwiftUI
                 .disabled(busy || email.isEmpty || password.count < 8)
             }
             .formStyle(.grouped)
-            .navigationTitle("Doorstock account")
+            .navigationTitle("Shop account")
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
         }
         #if os(macOS)

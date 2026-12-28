@@ -60,9 +60,20 @@ jobs:
           BID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$PWD/src/ios/build/Debug-iphonesimulator/BCGD.app/Info.plist")
           xcrun simctl terminate "$D" "$BID" 2>/dev/null || true
           xcrun simctl io "$D" recordVideo --codec=h264 --force "$GITHUB_WORKSPACE/shots/tour.mp4" & REC=$!
-          xcrun simctl launch "$D" "$BID" -skipLock YES -qaTour YES
+          xcrun simctl launch "$D" "$BID" -skipLock YES -inShop YES -qaTour YES
           sleep 45
           kill -INT $REC 2>/dev/null || true; wait $REC 2>/dev/null || true
+      - name: Unsigned iPhone app for the store
+        # The store wants the newest Xcode. It is signed on the iMac, so no certificate lives here.
+        run: |
+          export DEVELOPER_DIR="$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)/Contents/Developer"
+          cd src/ios
+          xcodebuild build -quiet -project BCGD.xcodeproj -target BCGD -sdk iphoneos -configuration Release SYMROOT="$PWD/store" COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGNING_ALLOWED=NO > store.log 2>&1 || { grep -E 'error:' store.log | sort -u | head -30; tail -5 store.log; exit 1; }
+          ditto -c -k --keepParent store/Release-iphoneos/BCGD.app "$GITHUB_WORKSPACE/BCGD-unsigned.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-store
+          path: BCGD-unsigned.zip
       - uses: actions/upload-artifact@v4
         if: always()
         with:
