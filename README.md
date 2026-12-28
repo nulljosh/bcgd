@@ -35,9 +35,9 @@ scripts/release-mac.sh         # signed and notarized Mac app, as a zip
 
 The app: `cd ios && xcodegen`, then open `BestChoice.xcodeproj`.
 
-## Related
+## The shop app
 
-[Doorstock](https://github.com/nulljosh/doorstock) tracks the stock and jobs, and picks up the bookings made here.
+`shop/` is the stock and jobs app for iPhone and Mac, with a web dashboard. It picks up the bookings made here. The App Store still lists it as Doorstock.
 
 ## License
 

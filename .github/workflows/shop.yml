@@ -1,13 +1,13 @@
-name: Apps
+name: Shop app
 # Runs the checks, builds the iPhone and Mac apps, and keeps simulator pictures of every tab
 # with made-up demo data in the "shots" artifact. One Mac job for all of it: Macs are scarce.
 on:
   push:
     branches: [main]
-    paths: ['src/ios/**', 'src/macos/**', 'launch/banner/**', '.github/workflows/apps.yml']
+    paths: ['shop/src/ios/**', 'shop/src/macos/**', 'shop/launch/banner/**', '.github/workflows/shop.yml']
   pull_request:
     branches: [main]
-    paths: ['src/ios/**', 'src/macos/**', 'launch/banner/**', '.github/workflows/apps.yml']
+    paths: ['shop/src/ios/**', 'shop/src/macos/**', 'shop/launch/banner/**', '.github/workflows/shop.yml']
   workflow_dispatch:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -16,6 +16,8 @@ jobs:
   apps:
     runs-on: macos-15-intel
     timeout-minutes: 60
+    defaults:
+      run: { working-directory: shop }
     steps:
       - uses: actions/checkout@v4
       - name: Checks
@@ -80,5 +82,5 @@ jobs:
           name: shots
           path: |
             shots
-            src/ios/build.log
-            src/macos/build.log
+            shop/src/ios/build.log
+            shop/src/macos/build.log

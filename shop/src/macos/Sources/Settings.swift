@@ -80,7 +80,7 @@ struct SettingsView: View {
                             Image(systemName: "door.garage.closed").font(.title2).foregroundStyle(Color.doorstock)
                             Text("Doorstock " + (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""))
                             Spacer()
-                            Link(destination: URL(string: "https://doorstock.jaybulb.com")!) { Image(systemName: "safari").font(.title3) }
+                            Link(destination: URL(string: "https://bcgd.jaybulb.com/support/")!) { Image(systemName: "safari").font(.title3) }
                         }
                         .cardBackground()
                     }

@@ -70,7 +70,6 @@ Screenshots of every screen: `docs/SCREENS.md`. How they connect: `storyboard.sv
 
 | File | What it owns |
 |---|---|
-| `src/landing/index.html` | Marketing landing for Doorstock app (iOS link, screenshots, tagline, features) |
 
 ## Data and backend
 

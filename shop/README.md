@@ -21,7 +21,7 @@ A website and a stock dashboard for Best Choice Garage Doors (bcgaragedoors.ca).
 |-----------|-------------|-----|
 | `web/` | Conversion landing page | [bcgd.jaybulb.com](https://bcgd.jaybulb.com) |
 | `dashboard/` | Inventory and stock tracker | [bcgd-dashboard.jaybulb.com](https://bcgd-dashboard.jaybulb.com) |
-| `ios/`, `macos/` | Doorstock, the stock and jobs app | [doorstock.jaybulb.com](https://doorstock.jaybulb.com) |
+| `ios/`, `macos/` | Doorstock, the stock and jobs app | [Support](https://bcgd.jaybulb.com/support/) |
 | `../prototypes/garage-cam/` | Garage Cam, a shelf camera prototype | open `index.html` on a phone |
 
 ## Doorstock features

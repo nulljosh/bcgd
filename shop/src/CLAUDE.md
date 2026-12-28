@@ -3,7 +3,6 @@
 - `ios/`: SwiftUI iPhone app (4 tabs, local copy, optional shop sync on jaybulb-api)
 - `macos/`: SwiftUI Mac app, same screens, bottom nav bar
 - `dashboard/`: Vite + React 19 dashboard. Inventory, jobs pipeline, website leads, Supabase auth, backup/restore
-- `landing/`: Doorstock landing page
 
 ## Website leads
 
