@@ -324,7 +324,7 @@ if (!LIVE) {
 <p>Every screen, filmed with the app running on a Mac. The customer is made up.</p>
 <video controls autoplay muted loop playsinline preload="metadata" poster="/app/home.jpg" width="590" height="1182" style="width:min(100%,340px);height:auto;border-radius:28px;border:2px solid #1B5959">
 <source src="/app/tour.mp4" type="video/mp4">
-</video>
+</video><script>if (matchMedia('(prefers-reduced-motion: reduce)').matches) { const v = document.querySelector('video'); v.removeAttribute('autoplay'); v.pause(); }</script>
 </div>
 <div class="sx-center">
 <h2>The screens</h2>
