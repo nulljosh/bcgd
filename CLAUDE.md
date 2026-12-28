@@ -6,7 +6,9 @@ Redesign of bcgaragedoors.ca for Best Choice Garage Doors, live at bcgd.jaybulb.
 - `node build.js` builds the whole site into `dist/` (gitignored). Never edit `dist/`
 - `data/wp.json`, `img/wp/` and `files/` are his own posts and pages, pulled by `python3 scripts/import-wp.py`. Don't hand-edit them, the next run overwrites them. Run it again to pick up new posts
 - `support/` is Doorstock's App Store support page. Don't delete it
-- `ios/` is the customer iPhone app (SwiftUI, xcodegen, iOS 16+). It ships `data/`, `img/` and `fonts/` as they are. After editing the homepage run `node ios/sync.js`, or `ios/home.test.js` fails. `ios.yml` keeps a picture of every screen
+- `ios/` is the customer app for iPhone and Mac (SwiftUI, xcodegen, iOS 16+): call, or book in three steps. Keep it that simple
+- The app icon is `brand/app-icon.svg`; `scripts/icon.sh` makes every size from it
+- `app/web/` is the same app for Android, Windows, Linux and any browser, one self-contained page that installs. `ios/app.test.js` keeps both booking like the website form; change words in both
 - Tests: `node --test` builds the site, then checks every internal link and that every address on his site exists here
 
 ## The switch
@@ -33,7 +35,7 @@ Cloudflare Pages project `bcgd` (proxied CNAME to `bcgd.pages.dev`), not Vercel.
 node --test && npx wrangler pages deploy dist --project-name=bcgd --branch=main --commit-dirty=true
 ```
 
-`app/` holds the film and screens behind `/app/`, the preview of the iPhone app. Ours only: `noindex` and left out of the switch build.
+`app/` holds the trailer and moving pictures behind `/app/`, the download page for the apps. Ours only: `noindex` and left out of the switch build. The Mac download is the zip on the latest GitHub release.
 
 ## Leads
 

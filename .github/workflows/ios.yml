@@ -4,10 +4,10 @@ name: iPhone app
 on:
   push:
     branches: [main]
-    paths: ['ios/**', 'data/**', 'img/**', 'fonts/**', 'index.html', '.github/workflows/ios.yml']
+    paths: ['ios/**', '.github/workflows/ios.yml']
   pull_request:
     branches: [main]
-    paths: ['ios/**', 'data/**', 'img/**', 'fonts/**', 'index.html', '.github/workflows/ios.yml']
+    paths: ['ios/**', '.github/workflows/ios.yml']
   workflow_dispatch:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

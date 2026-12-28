@@ -1,59 +1,38 @@
 import SwiftUI
 
+// One job: get the door fixed. Call, or book in three steps. Nothing else.
+
 @main
 struct BestChoiceApp: App {
-    @StateObject private var router: Router
+    @StateObject private var flow: Flow
 
     init() {
-        Typeface.register()
         #if DEBUG
         QA.reset()
         #endif
-        _router = StateObject(wrappedValue: Router())
-        let bar = UITabBarAppearance()
-        bar.configureWithOpaqueBackground()
-        bar.backgroundColor = .white
-        UITabBar.appearance().standardAppearance = bar
-        UITabBar.appearance().scrollEdgeAppearance = bar
-        let nav = UINavigationBarAppearance()
-        nav.configureWithOpaqueBackground()
-        nav.backgroundColor = .white
-        nav.shadowColor = .clear
-        UINavigationBar.appearance().standardAppearance = nav
-        UINavigationBar.appearance().scrollEdgeAppearance = nav
+        _flow = StateObject(wrappedValue: Flow())
     }
 
     var body: some Scene {
         WindowGroup {
-            TabView(selection: $router.tab) {
-                Stack(tab: .home) { HomeView() }
-                    .tabItem { Label("Home", systemImage: "house.fill") }.tag(Router.Tab.home)
-                Stack(tab: .services) { ServicesView() }
-                    .tabItem { Label("Services", systemImage: "wrench.and.screwdriver.fill") }.tag(Router.Tab.services)
-                Stack(tab: .book) { BookView() }
-                    .tabItem { Label("Book", systemImage: "calendar") }.tag(Router.Tab.book)
-                Stack(tab: .tips) { TipsView() }
-                    .tabItem { Label("Tips", systemImage: "lightbulb.fill") }.tag(Router.Tab.tips)
-                Stack(tab: .more) { MoreView() }
-                    .tabItem { Label("Contact", systemImage: "phone.fill") }.tag(Router.Tab.more)
-            }
-            .tint(.teal)
-            .environmentObject(router)
-            // The website is light only; the app wears the same clothes.
-            .preferredColorScheme(.light)
-            #if targetEnvironment(macCatalyst)
-            .onAppear(perform: phoneSizedWindow)
-            #endif
-            #if DEBUG
-            .task { await QATour.run(router) }
-            #endif
+            RootView()
+                .environmentObject(flow)
+                .tint(.brand)
+                // The shop's website is light only; the app wears the same clothes.
+                .preferredColorScheme(.light)
+                #if targetEnvironment(macCatalyst)
+                .onAppear(perform: phoneSizedWindow)
+                #endif
+                #if DEBUG
+                .task { await QATour.run(flow) }
+                #endif
         }
     }
 
     #if targetEnvironment(macCatalyst)
     /// On a Mac, keep the window the shape of a phone.
     private func phoneSizedWindow() {
-        let size = CGSize(width: 430, height: 900)
+        let size = CGSize(width: 430, height: 860)
         for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
             scene.sizeRestrictions?.minimumSize = size
             scene.sizeRestrictions?.maximumSize = size
@@ -62,148 +41,185 @@ struct BestChoiceApp: App {
     #endif
 }
 
-/// Where a tap goes. One list for every tab, so a town or a service opens the same way anywhere.
-enum Route: Hashable {
-    case service(String)
-    case area(String)
-    case page(String)
-    case reviews
+enum Shop {
+    static let name = "Best Choice Garage Doors"
+    static let phone = "6042400180"
+    static let phoneText = "(604) 240-0180"
+    static let tel = URL(string: "tel:\(phone)")!
+    static let privacy = URL(string: "https://bcgd.jaybulb.com/privacy")!
+    /// The same place the website's booking form sends to.
+    static let leads = URL(string: "https://api.jaybulb.com/rest/bcgd_leads")!
 }
 
-final class Router: ObservableObject {
-    enum Tab: String, Hashable { case home, services, book, tips, more }
-    @Published var tab: Tab = .home
-    /// What the booking form should have picked when it opens.
-    @Published var wanted: String?
-    /// Counts "Book a service" taps, so a form showing its thank-you goes back to a blank form.
-    @Published private(set) var asked = 0
+extension Color {
+    static let brand = Color(red: 0x1B / 255, green: 0x59 / 255, blue: 0x59 / 255)
+    static let page = Color(red: 0xF2 / 255, green: 0xF4 / 255, blue: 0xF7 / 255)
+    static let alert = Color(red: 0x9E / 255, green: 0x1C / 255, blue: 0x1C / 255)
+}
 
-    init() {
-        #if DEBUG
-        if let tab = QA.tab { self.tab = tab }
+// MARK: - Glass
+
+extension View {
+    /// Liquid Glass on iOS and macOS 26, frosted material on anything older.
+    @ViewBuilder func glass<S: Shape>(_ shape: S) -> some View {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, macCatalyst 26.0, *) {
+            glassEffect(.regular, in: shape)
+        } else {
+            frosted(shape)
+        }
+        #else
+        frosted(shape)
         #endif
     }
 
-    func book(_ service: String? = nil) {
-        wanted = service
-        asked += 1
-        tab = .book
+    private func frosted<S: Shape>(_ shape: S) -> some View {
+        background(.ultraThinMaterial, in: shape).overlay(shape.stroke(Color.black.opacity(0.08), lineWidth: 1))
     }
 }
 
-/// Lets something deeper in a tab open a route, e.g. a link tapped inside one of his pages.
-private struct PushKey: EnvironmentKey {
-    static let defaultValue: (Route) -> Void = { _ in }
-}
+/// The one button: full width, tall, hard to miss. The quiet one is for the second choice.
+struct Big: ButtonStyle {
+    var quiet = false
 
-extension EnvironmentValues {
-    var push: (Route) -> Void {
-        get { self[PushKey.self] }
-        set { self[PushKey.self] = newValue }
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.title3.weight(.semibold))
+            .multilineTextAlignment(.center)
+            .foregroundStyle(quiet ? Color.brand : .white)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: 64)
+            .background(quiet ? Color.brand.opacity(0.12) : Color.brand, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .opacity(configuration.isPressed ? 0.7 : 1)
     }
 }
 
-/// A tab's navigation stack: a call button on top and the shared destinations.
-struct Stack<Content: View>: View {
-    let tab: Router.Tab
-    @ViewBuilder var content: Content
-    @State private var path: [Route] = []
+// MARK: - The frame around every screen
+
+/// A floating bar on top (back, where you are, call) and the screen's button floating below.
+struct RootView: View {
+    @EnvironmentObject private var flow: Flow
+    @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
-        NavigationStack(path: $path) {
-            content
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar { CallItem() }
-                .navigationDestination(for: Route.self) { route in
-                    Group {
-                        switch route {
-                        case .service(let slug): ServiceView(slug: slug)
-                        case .area(let slug): AreaView(slug: slug)
-                        case .page(let path): PageView(path: path)
-                        case .reviews: ReviewsView()
-                        }
-                    }
-                    .toolbar { CallItem() }
-                }
+        screen
+            .id(flow.step)
+            .transition(.opacity)
+            .frame(maxWidth: 560)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color.page.ignoresSafeArea())
+            .safeAreaInset(edge: .top, spacing: 0) { TopBar().frame(maxWidth: 560) }
+            .animation(still ? nil : .easeInOut(duration: 0.2), value: flow.step)
+    }
+
+    @ViewBuilder private var screen: some View {
+        switch flow.step {
+        case .start: StartScreen()
+        case .what: WhatScreen()
+        case .who: WhoScreen()
+        case .check: CheckScreen()
+        case .done: DoneScreen()
         }
-        .environment(\.push, { path.append($0) })
-        #if DEBUG
-        .onAppear { if path.isEmpty, tab == QA.tab ?? .home, let route = QA.open { path = [route] } }
-        .onReceive(NotificationCenter.default.publisher(for: .qaPush)) { note in
-            guard note.userInfo?["tab"] as? Router.Tab == tab else { return }
-            if let route = note.object as? Route { path.append(route) } else { path = [] }
-        }
-        #endif
     }
 }
 
-struct CallItem: ToolbarContent {
-    var body: some ToolbarContent {
-        ToolbarItem(placement: .navigationBarTrailing) {
+private struct TopBar: View {
+    @EnvironmentObject private var flow: Flow
+
+    var body: some View {
+        HStack(spacing: 8) {
+            if let back = flow.previous {
+                Button { flow.step = back } label: {
+                    Label("Back", systemImage: "chevron.left")
+                        .font(.body.weight(.semibold))
+                        .padding(.horizontal, 12)
+                        .frame(minHeight: 48)
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(Color.brand)
+            } else {
+                Image("Logo")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(height: 44)
+                    .padding(.leading, 8)
+                    .accessibilityLabel(Shop.name)
+            }
+            Spacer(minLength: 0)
+            if let number = flow.step.number {
+                Text("Step \(number) of 3").font(.headline).accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 0)
+            }
             Link(destination: Shop.tel) {
-                Image(systemName: "phone.fill")
-                    .font(.subheadline.weight(.semibold))
+                Label("Call", systemImage: "phone.fill")
+                    .font(.body.weight(.semibold))
                     .foregroundStyle(.white)
-                    .frame(width: 34, height: 34)
-                    .background(Color.charcoal, in: Circle())
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
+                    .padding(.horizontal, 16)
+                    .frame(minHeight: 48)
+                    .background(Color.brand, in: Capsule())
             }
             .accessibilityLabel("Call \(Shop.phoneText)")
         }
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .padding(8)
+        .glass(Capsule())
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
     }
 }
 
-/// The charcoal oval, as in the site's header.
-struct Logo: View {
-    var height: CGFloat = 34
+/// A scrolling screen with its button (if any) floating in glass at the bottom.
+struct Screen<Content: View, Actions: View>: View {
+    @ViewBuilder var content: Content
+    @ViewBuilder var actions: Actions
+
     var body: some View {
-        SitePhoto(path: "bcgd-logo.png")
-            .scaledToFit()
-            .frame(height: height)
-            .accessibilityLabel(Shop.name)
-    }
-}
-
-#if DEBUG
-/// For screenshots and tests: -dryRun YES starts clean and sends nothing; -qaTab services,
-/// -qaOpen service:garage-door-springs (or area:langley, page:/about-us/, reviews) and
-/// -qaScroll why open a particular place.
-enum QA {
-    private static var defaults: UserDefaults { .standard }
-
-    static func reset() {
-        guard defaults.bool(forKey: "dryRun") else { return }
-        for key in ["book.name", "book.phone", "book.email", "requests"] { defaults.removeObject(forKey: key) }
-    }
-
-    static var tab: Router.Tab? { defaults.string(forKey: "qaTab").flatMap(Router.Tab.init(rawValue:)) }
-    static var scroll: String? { defaults.string(forKey: "qaScroll") }
-    static var open: Route? {
-        guard let text = defaults.string(forKey: "qaOpen") else { return nil }
-        let parts = text.split(separator: ":", maxSplits: 1).map(String.init)
-        switch (parts.first, parts.count > 1 ? parts[1] : "") {
-        case ("service", let slug): return .service(slug)
-        case ("area", let slug): return .area(slug)
-        case ("page", let path): return .page(path)
-        case ("reviews", _): return .reviews
-        default: return nil
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) { content }
+                .padding(.horizontal, 24)
+                .padding(.top, 16)
+                .padding(.bottom, 24)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if Actions.self != EmptyView.self {
+                VStack(spacing: 8) { actions }
+                    .padding(12)
+                    .glass(RoundedRectangle(cornerRadius: 32, style: .continuous))
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+            }
         }
     }
 }
-#endif
+
+extension Screen where Actions == EmptyView {
+    init(@ViewBuilder content: () -> Content) {
+        self.init(content: content, actions: { EmptyView() })
+    }
+}
+
+struct Title: View {
+    let text: String
+    var under: String? = nil
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(text).font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+            if let under { Text(under).font(.title3).foregroundStyle(.secondary) }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}
 
 extension View {
-    /// Debug builds only: jump to the section named by -qaScroll, for screenshots.
-    func qaScroll(_ proxy: ScrollViewProxy) -> some View {
-        #if DEBUG
-        onAppear {
-            guard let id = QA.scroll else { return }
-            // Twice: the first jump lays out the grids it passes, the second lands where it should.
-            for wait in [0.5, 1.5] { DispatchQueue.main.asyncAfter(deadline: .now() + wait) { proxy.scrollTo(id, anchor: .top) } }
-        }
-        #else
-        self
-        #endif
+    func card() -> some View {
+        padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.white, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 }

@@ -14,21 +14,6 @@ targets:
     platform: iOS
     sources:
       - BestChoice
-      # The website's own words and pictures, straight from the site's folders, so the app can't drift.
-      - path: ../data/services.json
-        buildPhase: resources
-      - path: ../data/areas.json
-        buildPhase: resources
-      - path: ../data/reviews.json
-        buildPhase: resources
-      - path: ../data/wp.json
-        buildPhase: resources
-      - path: ../img
-        type: folder
-        buildPhase: resources
-      - path: ../fonts
-        type: folder
-        buildPhase: resources
     settings:
       base:
         PRODUCT_NAME: BestChoice

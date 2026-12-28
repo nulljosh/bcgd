@@ -24,7 +24,8 @@ test('every address on his site still works on ours', () => {
 
 test('each page has one h1, a title, a description and alt text', () => {
   for (const [f, h] of pages) {
-    if (/^(brand|support)\//.test(f)) continue;
+    // app/web is one page that draws its own screens, a heading each.
+    if (/^(brand|support|app\/web)\//.test(f)) continue;
     assert.equal((h.match(/<h1[ >]/g) || []).length, 1, `${f} h1`);
     assert.match(h, /<title>[^<]+<\/title>/, f);
     assert.match(h, /<meta name="description" content="[^"]+"/, f);
