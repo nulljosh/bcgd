@@ -1,3 +1,4 @@
+import CoreText
 import SwiftUI
 
 // One job: get the door fixed. Call, or book in three steps. Nothing else.
@@ -7,6 +8,7 @@ struct BestChoiceApp: App {
     @StateObject private var flow: Flow
 
     init() {
+        Font.loadBrand()
         #if DEBUG
         QA.reset()
         #endif
@@ -18,6 +20,8 @@ struct BestChoiceApp: App {
             RootView()
                 .environmentObject(flow)
                 .tint(.brand)
+                .font(.words(18))
+                .foregroundStyle(Color.ink)
                 // The shop's website is light only; the app wears the same clothes.
                 .preferredColorScheme(.light)
                 #if targetEnvironment(macCatalyst)
@@ -30,9 +34,9 @@ struct BestChoiceApp: App {
     }
 
     #if targetEnvironment(macCatalyst)
-    /// On a Mac, keep the window the shape of a phone.
+    /// On a Mac, keep the window the shape of a phone, and short enough for a small laptop.
     private func phoneSizedWindow() {
-        let size = CGSize(width: 430, height: 860)
+        let size = CGSize(width: 440, height: 800)
         for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
             scene.sizeRestrictions?.minimumSize = size
             scene.sizeRestrictions?.maximumSize = size
@@ -51,10 +55,35 @@ enum Shop {
     static let leads = URL(string: "https://api.jaybulb.com/rest/bcgd_leads")!
 }
 
+// The shop's own colours and type, the same as brand/tokens.css.
 extension Color {
+    /// Teal: headings, buttons, links.
     static let brand = Color(red: 0x1B / 255, green: 0x59 / 255, blue: 0x59 / 255)
-    static let page = Color(red: 0xF2 / 255, green: 0xF4 / 255, blue: 0xF7 / 255)
+    /// Deep teal: second headings.
+    static let deep = Color(red: 0x13 / 255, green: 0x40 / 255, blue: 0x40 / 255)
+    /// Charcoal: words.
+    static let ink = Color(red: 0x3A / 255, green: 0x3E / 255, blue: 0x40 / 255)
+    static let sage = Color(red: 0x8D / 255, green: 0xA6 / 255, blue: 0xA6 / 255)
+    static let page = Color(red: 0xF2 / 255, green: 0xF2 / 255, blue: 0xF2 / 255)
     static let alert = Color(red: 0x9E / 255, green: 0x1C / 255, blue: 0x1C / 255)
+}
+
+extension Font {
+    /// Choice Display, for headings. Grows with the reader's text size, like the two below.
+    static func head(_ size: CGFloat, _ style: TextStyle = .largeTitle) -> Font { .custom("ChoiceDisplay-Bold", size: size, relativeTo: style) }
+    /// Open Sans, for everything else.
+    static func words(_ size: CGFloat, _ style: TextStyle = .body) -> Font { .custom("OpenSans-Regular", size: size, relativeTo: style) }
+    static func strong(_ size: CGFloat, _ style: TextStyle = .body) -> Font { .custom("OpenSans-SemiBold", size: size, relativeTo: style) }
+
+    static func loadBrand() {
+        for name in ["ChoiceDisplay-Bold", "OpenSans-Regular", "OpenSans-SemiBold"] {
+            guard let url = Bundle.main.url(forResource: name, withExtension: "ttf"),
+                  CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil) else {
+                assertionFailure("Missing font \(name)")
+                continue
+            }
+        }
+    }
 }
 
 // MARK: - Glass
@@ -84,14 +113,14 @@ struct Big: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.title3.weight(.semibold))
+            .font(.strong(19))
             .multilineTextAlignment(.center)
             .foregroundStyle(quiet ? Color.brand : .white)
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity, minHeight: 64)
-            .background(quiet ? Color.brand.opacity(0.12) : Color.brand, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .background(quiet ? Color.brand.opacity(0.12) : Color.brand, in: RoundedRectangle(cornerRadius: 32, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 32, style: .continuous))
             .opacity(configuration.isPressed ? 0.7 : 1)
     }
 }
@@ -133,7 +162,7 @@ private struct TopBar: View {
             if let back = flow.previous {
                 Button { flow.step = back } label: {
                     Label("Back", systemImage: "chevron.left")
-                        .font(.body.weight(.semibold))
+                        .font(.strong(17))
                         .padding(.horizontal, 12)
                         .frame(minHeight: 48)
                         .contentShape(Capsule())
@@ -150,17 +179,20 @@ private struct TopBar: View {
             }
             Spacer(minLength: 0)
             if let number = flow.step.number {
-                Text("Step \(number) of 3").font(.headline).accessibilityAddTraits(.isHeader)
+                Text("Step \(number) of 3").font(.strong(17)).accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 0)
             }
             Link(destination: Shop.tel) {
                 Label("Call", systemImage: "phone.fill")
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(.white)
+                    .font(.strong(17))
+                    .foregroundStyle(Color.brand)
                     .padding(.horizontal, 16)
                     .frame(minHeight: 48)
-                    .background(Color.brand, in: Capsule())
+                    .background(Color.brand.opacity(0.12), in: Capsule())
+                    .contentShape(Capsule())
             }
+            // Without this a Mac draws its own grey button around it.
+            .buttonStyle(.plain)
             .accessibilityLabel("Call \(Shop.phoneText)")
         }
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
@@ -189,7 +221,7 @@ struct Screen<Content: View, Actions: View>: View {
             if Actions.self != EmptyView.self {
                 VStack(spacing: 8) { actions }
                     .padding(12)
-                    .glass(RoundedRectangle(cornerRadius: 32, style: .continuous))
+                    .glass(RoundedRectangle(cornerRadius: 44, style: .continuous))
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)
             }
@@ -209,8 +241,8 @@ struct Title: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(text).font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
-            if let under { Text(under).font(.title3).foregroundStyle(.secondary) }
+            Text(text).font(.head(40)).foregroundStyle(Color.brand).accessibilityAddTraits(.isHeader)
+            if let under { Text(under) }
         }
         .fixedSize(horizontal: false, vertical: true)
     }

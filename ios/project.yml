@@ -20,7 +20,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.joshuatrommel.bestchoice
         CODE_SIGN_STYLE: Automatic
         MARKETING_VERSION: "1.0"
-        CURRENT_PROJECT_VERSION: 1
+        CURRENT_PROJECT_VERSION: 3
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Best Choice
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.lifestyle
@@ -31,8 +31,8 @@ targets:
         INFOPLIST_KEY_UIUserInterfaceStyle: Light
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         TARGETED_DEVICE_FAMILY: 1
-        # Also builds as a window on a Mac (Mac Catalyst), which counts as an iPad there.
-        "TARGETED_DEVICE_FAMILY[sdk=macosx*]": 2
+        # Also builds as a window on a Mac (Mac Catalyst). 6 is the Mac's own size: as an iPad (2) everything shrinks to 77%.
+        "TARGETED_DEVICE_FAMILY[sdk=macosx*]": "2,6"
         SUPPORTS_MACCATALYST: YES
   BestChoiceUITests:
     type: bundle.ui-testing

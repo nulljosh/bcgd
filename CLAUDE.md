@@ -53,7 +53,7 @@ Match the client's real site (its Elementor palette, verified 2026-08-28). Token
 | sage | `#8DA6A6` | muted accent |
 | page bg | `#F2F2F2` | page background |
 
-Fonts: Choice Display (headings) and Open Sans (body), both self-hosted in `fonts/`. Naming a font without loading it silently falls back to system.
+Fonts: Choice Display (headings) and Open Sans (body), both self-hosted in `fonts/`. Naming a font without loading it silently falls back to system. The apps use the same two: `ios/BestChoice/Fonts/` holds them as .ttf, loaded in `App.swift`.
 
 ## Rules
 

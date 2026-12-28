@@ -40,7 +40,7 @@ while kill -0 $X 2>/dev/null; do
 done
 wait $X 2>/dev/null || true
 if grep -q 'error:' "$WORK/build.log"; then grep 'error:' "$WORK/build.log" | head; exit 1; fi
-APP="$WORK/BestChoice.app"; ditto "$WORK/dd/Build/Products/Release-maccatalyst/BestChoice.app" "$APP"
+APP="$WORK/Best Choice.app"; ditto "$WORK/dd/Build/Products/Release-maccatalyst/BestChoice.app" "$APP"
 VERSION=$(defaults read "$APP/Contents/Info.plist" CFBundleShortVersionString)
 [ "$(lipo -archs "$APP/Contents/MacOS/BestChoice" | tr ' ' '\n' | sort | xargs)" = "arm64 x86_64" ] || { echo "not a universal build"; exit 1; }
 

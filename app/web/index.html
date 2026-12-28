@@ -12,26 +12,31 @@
 <link rel="icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-title" content="Best Choice">
 <style>
-:root { --brand: #1B5959; --page: #F2F4F7; --ink: #1d1d1f; --soft: #5f6368; --alert: #9E1C1C; }
+/* The shop's own colours and type, the same as brand/tokens.css. */
+@font-face { font-family: "Choice Display"; src: url(../../fonts/ChoiceDisplay-Bold.woff2) format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Open Sans"; src: url(../../fonts/OpenSans.woff2) format("woff2"); font-weight: 300 800; font-display: swap; }
+:root { --brand: #1B5959; --deep: #134040; --page: #F2F2F2; --ink: #3A3E40; --soft: #3A3E40; --alert: #9E1C1C; }
+h1, h2, ol.how b { font-family: "Choice Display", sans-serif; font-weight: 700; letter-spacing: 0; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html { background: var(--page); color: var(--ink); font: 18px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ubuntu, "Helvetica Neue", Arial, sans-serif; -webkit-text-size-adjust: 100%; }
+html { background: var(--page); color: var(--ink); font: 18px/1.45 "Open Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ubuntu, "Helvetica Neue", Arial, sans-serif; -webkit-text-size-adjust: 100%; }
 body { max-width: 560px; margin: 0 auto; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
 .glass { background: rgba(255,255,255,.82); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); border: 1px solid rgba(0,0,0,.08); }
 header { position: sticky; top: max(8px, env(safe-area-inset-top)); z-index: 2; margin: max(8px, env(safe-area-inset-top)) 16px 8px; padding: 8px; border-radius: 999px; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 66px; }
 header img { height: 44px; width: auto; margin-left: 8px; }
 header .step { font-weight: 600; white-space: nowrap; }
 .pill { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; border: 0; border-radius: 999px; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; background: transparent; color: var(--brand); }
-.pill.solid { background: var(--brand); color: #fff; }
+.pill.solid { background: rgba(27,89,89,.12); }
 main { flex: 1; display: flex; flex-direction: column; gap: 16px; padding: 16px 24px 24px; }
-h1 { font-size: 34px; line-height: 40px; letter-spacing: -.022em; outline: none; }
-h2 { font-size: 22px; line-height: 28px; }
+h1 { font-size: 40px; line-height: 44px; color: var(--brand); outline: none; }
+h2 { font-size: 26px; line-height: 32px; color: var(--deep); }
 .under { font-size: 20px; color: var(--soft); }
 .card { background: #fff; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
-.photo { width: 100%; height: 176px; object-fit: cover; border-radius: 20px; }
+.photo { width: 100%; height: 152px; object-fit: cover; object-position: 50% 32%; border-radius: 20px; }
 ol.how { list-style: none; display: flex; flex-direction: column; gap: 16px; }
 ol.how li { display: flex; align-items: center; gap: 16px; font-size: 20px; }
 ol.how b { flex: none; width: 48px; height: 48px; border-radius: 50%; background: var(--brand); color: #fff; display: grid; place-items: center; font-size: 22px; }
-.choice { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 72px; padding: 16px; border: 0; border-radius: 20px; background: #fff; font-family: inherit; font-size: 20px; font-weight: 600; line-height: 1.3; color: inherit; text-align: left; cursor: pointer; }
+.choices { display: flex; flex-direction: column; gap: 8px; }
+.choice { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 64px; padding: 12px 16px; border: 0; border-radius: 20px; background: #fff; font-family: inherit; font-size: 20px; font-weight: 600; line-height: 1.3; color: inherit; text-align: left; cursor: pointer; }
 .choice svg { flex: none; color: var(--brand); }
 .choice span { flex: 1; }
 label { display: flex; flex-direction: column; gap: 8px; font-weight: 600; }
@@ -41,9 +46,10 @@ input:focus, textarea:focus { outline: 4px solid rgba(27,89,89,.3); border-color
 .error { color: var(--alert); font-weight: 600; }
 dt { color: var(--soft); font-weight: 600; }
 dd { font-size: 22px; font-weight: 600; overflow-wrap: anywhere; white-space: pre-line; }
-footer { position: sticky; bottom: max(8px, env(safe-area-inset-bottom)); margin: 0 12px max(8px, env(safe-area-inset-bottom)); padding: 12px; border-radius: 32px; display: flex; flex-direction: column; gap: 8px; }
+footer { position: sticky; bottom: max(8px, env(safe-area-inset-bottom)); margin: 0 12px max(8px, env(safe-area-inset-bottom)); padding: 12px; border-radius: 44px; display: flex; flex-direction: column; gap: 8px; }
+footer.glass { background: rgba(255,255,255,.98); }
 footer:empty { display: none; }
-.big { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 64px; padding: 8px 16px; border: 0; border-radius: 20px; background: var(--brand); color: #fff; font: inherit; font-size: 20px; font-weight: 600; text-align: center; text-decoration: none; cursor: pointer; }
+.big { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 64px; padding: 8px 16px; border: 0; border-radius: 32px; background: var(--brand); color: #fff; font: inherit; font-size: 20px; font-weight: 600; text-align: center; text-decoration: none; cursor: pointer; }
 .big.quiet { background: rgba(27,89,89,.12); color: var(--brand); }
 .big:active, .choice:active, .pill:active { opacity: .7; }
 .big:disabled { opacity: .5; }
@@ -127,7 +133,7 @@ function install() {
 const SCREENS = {
   start: () => [`
     <h1 tabindex="-1">Garage door broken?</h1>
-    <p class="under">We fix it. Langley and the Lower Mainland, day or night.</p>
+    <p class="under">We fix it, day or night.<br>Langley and the Lower Mainland.</p>
     <div class="card"><h2>How booking works</h2><ol class="how">
       <li><b>1</b>Tap what is wrong</li><li><b>2</b>Type your name and phone number</li><li><b>3</b>We call you back</li>
     </ol></div>
@@ -138,7 +144,7 @@ const SCREENS = {
   what: () => [`
     <h1 tabindex="-1">What is wrong?</h1>
     <p class="under">Tap one.</p>
-    ${PROBLEMS.map((p, i) => `<button class="choice" data-problem="${i}">${svg(ICON[p.icon])}<span>${p.words}</span>${svg(state.problem === p ? ICON.done : ICON.next, 24)}</button>`).join('')}`, ''],
+    <div class="choices">${PROBLEMS.map((p, i) => `<button class="choice" data-problem="${i}">${svg(ICON[p.icon])}<span>${p.words}</span>${svg(state.problem === p ? ICON.done : ICON.next, 24)}</button>`).join('')}</div>`, ''],
   who: () => [`
     <h1 tabindex="-1">Who do we call?</h1>
     <label>Your name<input id="name" autocomplete="name" value="${esc(state.name)}"></label>

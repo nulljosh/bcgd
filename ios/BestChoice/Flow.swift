@@ -69,17 +69,17 @@ struct StartScreen: View {
 
     var body: some View {
         Screen {
-            Title(text: "Garage door broken?", under: "We fix it. Langley and the Lower Mainland, day or night.")
+            Title(text: "Garage door broken?", under: "We fix it, day or night.\nLangley and the Lower Mainland.")
             VStack(alignment: .leading, spacing: 16) {
-                Text("How booking works").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                Text("How booking works").font(.head(26, .title2)).foregroundStyle(Color.deep).accessibilityAddTraits(.isHeader)
                 ForEach(Array(how.enumerated()), id: \.offset) { index, words in
                     HStack(spacing: 16) {
                         Text("\(index + 1)")
-                            .font(.title2.bold())
+                            .font(.head(24, .title2))
                             .foregroundStyle(.white)
-                            .frame(width: 48, height: 48)
+                            .frame(width: 44, height: 44)
                             .background(Color.brand, in: Circle())
-                        Text(words).font(.title3).fixedSize(horizontal: false, vertical: true)
+                        Text(words).fixedSize(horizontal: false, vertical: true)
                     }
                     .accessibilityElement(children: .combine)
                 }
@@ -88,12 +88,16 @@ struct StartScreen: View {
             Image("Photo")
                 .resizable()
                 .scaledToFill()
-                .frame(height: 176)
                 .frame(maxWidth: .infinity)
+                // Skip a little sky, so his whole face fits.
+                .offset(y: -22)
+                .frame(height: 120, alignment: .top)
                 .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                 .accessibilityHidden(true)
             Link("Privacy", destination: Shop.privacy)
-                .font(.footnote)
+                .buttonStyle(.plain)
+                .foregroundStyle(Color.brand)
+                .font(.words(14, .footnote))
                 .frame(maxWidth: .infinity, minHeight: 44)
         } actions: {
             Button("Book a visit") { flow.step = .what }.buttonStyle(Big())
@@ -111,28 +115,31 @@ struct WhatScreen: View {
     var body: some View {
         Screen {
             Title(text: "What is wrong?", under: "Tap one.")
-            ForEach(Problem.all) { problem in
-                Button {
-                    flow.problem = problem
-                    flow.step = .who
-                } label: {
-                    HStack(spacing: 16) {
-                        Image(systemName: problem.symbol)
-                            .font(.title2.weight(.semibold))
-                            .foregroundStyle(Color.brand)
-                            .frame(width: 40)
-                            .accessibilityHidden(true)
-                        Text(problem.words).font(.title3.weight(.semibold)).multilineTextAlignment(.leading)
-                        Spacer(minLength: 0)
-                        Image(systemName: flow.problem == problem ? "checkmark" : "chevron.right")
-                            .foregroundStyle(Color.brand)
-                            .accessibilityHidden(true)
+            // Close together, so all eight fit on one screen.
+            VStack(spacing: 8) {
+                ForEach(Problem.all) { problem in
+                    Button {
+                        flow.problem = problem
+                        flow.step = .who
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: problem.symbol)
+                                .font(.title2.weight(.semibold))
+                                .foregroundStyle(Color.brand)
+                                .frame(width: 32)
+                                .accessibilityHidden(true)
+                            Text(problem.words).font(.strong(18)).multilineTextAlignment(.leading)
+                            Spacer(minLength: 0)
+                            Image(systemName: flow.problem == problem ? "checkmark" : "chevron.right")
+                                .foregroundStyle(Color.brand)
+                                .accessibilityHidden(true)
+                        }
+                        .frame(minHeight: 32)
+                        .card()
+                        .contentShape(Rectangle())
                     }
-                    .frame(minHeight: 40)
-                    .card()
-                    .contentShape(Rectangle())
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
             }
         }
     }
@@ -185,11 +192,12 @@ struct WhoScreen: View {
 
     private func field<Content: View>(_ label: String, _ target: Field, error: String? = nil, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(label).font(.headline).accessibilityHidden(true)
+            Text(label).font(.strong(17)).accessibilityHidden(true)
             content()
+                .textFieldStyle(.plain)
                 .focused($focus, equals: target)
                 .accessibilityLabel(label)
-                .font(.title2)
+                .font(.words(20))
                 .padding(16)
                 .frame(minHeight: 64)
                 .background(Color.white, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -200,7 +208,7 @@ struct WhoScreen: View {
                 // The whole box focuses the field, not only the line of text in it.
                 .contentShape(Rectangle())
                 .onTapGesture { focus = target }
-            if let error { Text(error).font(.headline).foregroundStyle(Color.alert) }
+            if let error { Text(error).font(.strong(17)).foregroundStyle(Color.alert) }
         }
     }
 }
@@ -226,7 +234,7 @@ struct CheckScreen: View {
             .card()
             if failed {
                 Text("That did not send. Please call \(Shop.phoneText).")
-                    .font(.title3.weight(.semibold))
+                    .font(.strong(19))
                     .foregroundStyle(Color.alert)
             }
         } actions: {
@@ -249,8 +257,8 @@ struct CheckScreen: View {
 
     private func row(_ label: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(label).font(.headline).foregroundStyle(.secondary)
-            Text(value).font(.title2.weight(.semibold))
+            Text(label).font(.words(16))
+            Text(value).font(.strong(20))
         }
         .accessibilityElement(children: .combine)
     }
@@ -293,8 +301,8 @@ struct DoneScreen: View {
                     .frame(height: 120)
                     .foregroundStyle(Color.brand)
                     .accessibilityHidden(true)
-                Text("Sent. We will call you back.").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
-                Text("Usually within 24 hours. In a hurry? Call us now.").font(.title3).foregroundStyle(.secondary)
+                Text("Sent. We will call you back.").font(.head(40)).foregroundStyle(Color.brand).accessibilityAddTraits(.isHeader)
+                Text("Usually within 24 hours.\nIn a hurry? Call us now.")
             }
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)

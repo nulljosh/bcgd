@@ -8,7 +8,7 @@
 // ponytail: string slicing, not a template engine. If index.html ever gains a
 // build step of its own, revisit.
 
-import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -308,28 +308,61 @@ page({
 });
 
 const today = new Date().toISOString().slice(0, 10);
-// The customer app: a film of it being tested and a few of its screens. It isn't in the
+// The customer app: one film with a cartoon Brian, then how to get it. It isn't in the
 // App Store, so this stays on our copy, out of Google and out of the switch build.
 if (!LIVE) {
   cpSync(join(ROOT, 'app'), join(OUT, 'app'), { recursive: true });
-  const screens = [['home', 'Home'], ['services', 'Services'], ['service', 'A repair, with the signs to look for'], ['book', 'Booking a service'], ['tips', 'Tips'], ['contact', 'Contact']];
+  const MAC = 'https://github.com/nulljosh/bcgd/releases/latest/download/BestChoice-mac.zip';
+  // Turn on once a release carries the zip, so the button never leads nowhere.
+  const MAC_OUT = true;
+  // A new film keeps its name, so a stamp in the address makes browsers fetch it.
+  const media = (f) => `/app/${f}?v=${createHash('sha256').update(readFileSync(join(ROOT, 'app', f))).digest('hex').slice(0, 8)}`;
+  // At most one moving picture per platform, and only once it has been filmed.
+  const gif = (name, alt) => existsSync(join(ROOT, `app/${name}.gif`))
+    ? `<picture><source media="(prefers-reduced-motion: reduce)" srcset="${media(`${name}.jpg`)}"><img src="${media(`${name}.gif`)}" alt="${alt}" loading="lazy"></picture>\n` : '';
   page({
     path: '/app/', noindex: true,
-    title: 'Best Choice iPhone app | Best Choice Garage Doors',
-    description: 'The Best Choice Garage Doors iPhone app: book a repair, call any time and read garage door tips.',
-    h1: 'The Best Choice iPhone App',
-    lead: 'Book a repair, call any time and read the tips. Not in the App Store yet.',
-    body: `<div class="sx-center">
-<h2>Watch it being tested</h2>
-<p>Every screen, filmed with the app running on a Mac. The customer is made up.</p>
-<video controls autoplay muted loop playsinline preload="metadata" poster="/app/home.jpg" width="590" height="1182" style="width:min(100%,340px);height:auto;border-radius:28px;border:2px solid #1B5959">
-<source src="/app/tour.mp4" type="video/mp4">
-</video><script>if (matchMedia('(prefers-reduced-motion: reduce)').matches) { const v = document.querySelector('video'); v.removeAttribute('autoplay'); v.pause(); }</script>
+    title: 'The Best Choice app | Best Choice Garage Doors',
+    description: 'Call or book a garage door repair in three steps, on your phone or computer.',
+    h1: 'The Best Choice App',
+    lead: 'Call or book a repair in three steps. On your phone or computer.',
+    body: `<style>
+.scroll-top-btn { display: none !important; }
+.ap { max-width: 1200px; margin: 0 auto; }
+.ap video { display: block; width: 100%; height: auto; border-radius: 16px; }
+.ap-get { margin-top: 80px; text-align: center; }
+.ap .ap-get h2 { margin: 0 0 24px; }
+.ap .sx-btns { justify-content: center; margin: 0 0 32px; }
+.ap-how { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; text-align: left; }
+.ap-how > div { background: var(--bc-surface); border-radius: 16px; padding: 24px; }
+.ap .ap-how h3 { font-size: 24px; line-height: 1.25; color: var(--bc-teal); margin: 0 0 8px; }
+.ap .ap-how p { margin: 0; line-height: 1.6; }
+.ap-how picture { display: flex; align-items: center; justify-content: center; height: 520px; margin-bottom: 16px; }
+.ap-how img { max-width: 100%; max-height: 100%; width: auto; height: auto; border-radius: 12px; border: 1px solid var(--bc-sage); }
+@media (max-width: 820px) {
+  .ap-get { margin-top: 56px; }
+  .ap .sx-btns { margin-bottom: 24px; }
+  .ap-how { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .ap-how > div { padding: 20px; }
+  .ap-how picture { height: auto; }
+  .ap-how img { max-height: 520px; }
+}
+</style>
+<div class="ap">
+<video controls playsinline preload="metadata" poster="${media('trailer.jpg')}" width="1280" height="720" aria-label="With sound. A cartoon of Brian explains how to book: press Book a visit, tap what is wrong, type your name and phone number, press Send.">
+<source src="${media('trailer.mp4')}" type="video/mp4">
+</video>
+<div class="ap-get">
+<div>
+<h2>Get the App</h2>
+<div class="sx-btns"><a class="sx-btn sx-btn--book" href="/app/web/">Open the app</a>${MAC_OUT ? `<a class="sx-btn sx-btn--call" href="${MAC}">Download for Mac</a>` : ''}</div>
+<div class="ap-how">
+<div>${gif('iphone', 'Booking a visit in the app, at iPhone size')}<h3>iPhone</h3><p>Open the app in Safari. Tap Share, then Add to Home Screen.</p></div>
+<div>${gif('android', 'Booking a visit in the app, at Android phone size')}<h3>Android</h3><p>Open the app in Chrome. Tap Install.</p></div>
+<div>${gif('mac', 'Booking a made-up visit on a Mac')}<h3>Mac</h3><p>${MAC_OUT ? 'Download it, unzip it and drag Best Choice into Applications.' : 'Open the app in Chrome. Press Install.'}</p></div>
+<div>${gif('pc', 'Booking a visit in the app, at computer size')}<h3>Windows and Linux</h3><p>Open the app in Chrome or Edge. Click Install.</p></div>
 </div>
-<div class="sx-center">
-<h2>The screens</h2>
-<div style="display:flex;flex-wrap:wrap;gap:16px;justify-content:center;max-width:800px;margin:0 auto">
-${screens.map(([file, alt]) => `<img src="/app/${file}.jpg" alt="${alt}" loading="lazy" width="590" height="1182" style="width:min(42vw,240px);height:auto;border-radius:20px;border:1px solid #8DA6A6">`).join('\n')}
+</div>
 </div>
 </div>`,
   });

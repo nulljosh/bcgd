@@ -31,6 +31,9 @@ self.addEventListener("fetch", e => {
   // Video asks for byte ranges, which the cache cannot answer: leave it to the network.
   if (e.request.headers.has("range")) return;
 
+  // The app's download page reuses its picture names when the app is filmed again.
+  if (/^\/app\/[^/]*\.(gif|jpg)$/.test(new URL(e.request.url).pathname)) return;
+
   // HTML must never come from cache first: it names the hashed bundles, so one
   // stale page pins a whole stale build and the site stops shipping updates to
   // anyone who has already visited. Network first, cache only as an offline fallback.
