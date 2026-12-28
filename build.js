@@ -32,7 +32,9 @@ const TAGS = LIVE ? `<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.
   <script>function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-QBFJZW8VSF')</script>
   <meta name="google-site-verification" content="rdOGs-nuNUaa12dNhqzukxDfrxuHlgBTXZvTjSaxldE">
   ` : '';
-const index = read('index.html').replaceAll('https://bcgd.jaybulb.com', SITE).replace('<link rel="manifest"', () => `${TAGS}<link rel="manifest"`);
+// Until switch day his homepage is the one Google should show, so ours points at it, like every other page.
+const index = read('index.html').replaceAll('https://bcgd.jaybulb.com', SITE).replace('<link rel="manifest"', () => `${TAGS}<link rel="manifest"`)
+  .replace(`<link rel="canonical" href="${SITE}/">`, `<link rel="canonical" href="${REAL}/">`);
 const services = json('data/services.json');
 const areas = json('data/areas.json');
 const wp = new Map(json('data/wp.json').map(r => [r.path, r]));
@@ -98,7 +100,7 @@ const prose = (body) => body
   // WordPress writes header rows as plain cells.
   .replace(/<table>(<tbody>)?<tr>(.*?)<\/tr>/gs, (_, tb = '', row) => `<table>${tb}<tr>${row.replace(/<td>/g, '<th scope="col">').replace(/<\/td>/g, '</th>')}</tr>`);
 
-const paths = ['/'];
+const paths = LIVE ? ['/'] : [];
 
 // source: this page carries his words, so until the switch Google is told his
 // page is the original and ours never competes with it.
@@ -175,7 +177,11 @@ function his(path, { before = '', after = '', words = true, ...rest } = {}) {
   });
 }
 
-const BUSINESS = { '@type': 'LocalBusiness', '@id': `${SITE}/#business`, name: 'Best Choice Garage Doors', telephone: '+1-604-240-0180' };
+// The shop's details come from the homepage, so an address is only ever written once.
+// The map pin is 40th Ave at 207 St. The one on his own site is 14 km north, so don't copy it.
+const { name, url: home, image: shopPhoto, logo, telephone, email, priceRange, address, geo, openingHoursSpecification, sameAs } =
+  JSON.parse(index.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+const BUSINESS = { '@type': 'LocalBusiness', '@id': `${SITE}/#business`, name, url: home, image: shopPhoto, logo, telephone, email, priceRange, address, geo, openingHoursSpecification, sameAs };
 const serviceLinks = services.map(s => ({ href: `/${s.slug}/`, label: s.name }));
 const areaLinks = areas.map(a => ({ href: `/service-areas/${a.slug}/`, label: a.name.replace(/^the /, '') }));
 const more = (heading, links) => `<div class="sx-more sx-center"><h2>${heading}</h2>${pills(links)}</div>`;

@@ -54,3 +54,17 @@ test('the switch-day build points only at bcgaragedoors.ca and carries his tags'
 test('the copy on jaybulb.com carries none of his tags', () => {
   for (const [f, h] of pages) assert.doesNotMatch(h, /googletagmanager/, f);
 });
+
+test('until switch day our homepage points Google at his', () => {
+  const home = (dir) => fs.readFileSync(join(__dirname, dir, 'index.html'), 'utf8');
+  assert.match(home('dist'), /<link rel="canonical" href="https:\/\/bcgaragedoors\.ca\/">/);
+  assert.match(home('dist-switch'), /<link rel="canonical" href="https:\/\/bcgaragedoors\.ca\/">/);
+  assert.doesNotMatch(fs.readFileSync(join(DIST, 'sitemap.xml'), 'utf8'), /<loc>https:\/\/bcgd\.jaybulb\.com\/<\/loc>/);
+});
+
+test('service and area pages carry the shop address', () => {
+  const { services, areas } = { services: require('./data/services.json'), areas: require('./data/areas.json') };
+  for (const f of [...services.map(s => `${s.slug}/index.html`), ...areas.map(a => `service-areas/${a.slug}/index.html`)]) {
+    assert.match(fs.readFileSync(join(DIST, f), 'utf8'), /"streetAddress": ?"20690 40th Ave".*"latitude": ?49\.0747/s, f);
+  }
+});
