@@ -33,7 +33,7 @@ final class Tour: XCTestCase {
         app.launch()
 
         see("Garage door broken?"); see("How booking works"); shot("start")
-        check(app.links.matching(NSPredicate(format: "label CONTAINS %@", "(604) 240-0180")).firstMatch.exists, "the call button carries the number")
+        check(text("(604) 240-0180").waitForExistence(timeout: 8), "the call button carries the number")
 
         tap(button("Book a visit"), "Book a visit"); see("What is wrong?"); shot("what")
         tap(button("Broken spring or cable"), "the spring problem"); see("Who do we call?")

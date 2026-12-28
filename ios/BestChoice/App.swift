@@ -17,35 +17,46 @@ struct BestChoiceApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView()
+            root
                 .environmentObject(flow)
                 .tint(.brand)
                 .font(.words(18))
                 .foregroundStyle(Color.ink)
                 // The shop's website is light only; the app wears the same clothes.
                 .preferredColorScheme(.light)
-                #if targetEnvironment(macCatalyst)
-                .onAppear(perform: phoneSizedWindow)
-                #endif
                 #if DEBUG
                 .task { await QATour.run(flow) }
                 #endif
         }
     }
 
+    @ViewBuilder private var root: some View {
+        #if targetEnvironment(macCatalyst)
+        if Shop.onMac { MacWindow() } else { RootView().onAppear(perform: phoneSizedWindow) }
+        #else
+        RootView()
+        #endif
+    }
+
     #if targetEnvironment(macCatalyst)
-    /// On a Mac, keep the window the shape of a phone, and short enough for a small laptop.
     private func phoneSizedWindow() {
-        let size = CGSize(width: 440, height: 800)
         for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
-            scene.sizeRestrictions?.minimumSize = size
-            scene.sizeRestrictions?.maximumSize = size
+            scene.sizeRestrictions?.minimumSize = CGSize(width: 440, height: 800)
+            scene.sizeRestrictions?.maximumSize = CGSize(width: 440, height: 800)
         }
     }
     #endif
 }
 
 enum Shop {
+    #if targetEnvironment(macCatalyst) && DEBUG
+    /// -phone YES shows the iPhone's screens in a small window, to film them without an iPhone.
+    static let onMac = !UserDefaults.standard.bool(forKey: "phone")
+    #elseif targetEnvironment(macCatalyst)
+    static let onMac = true
+    #else
+    static let onMac = false
+    #endif
     static let name = "Best Choice Garage Doors"
     static let phone = "6042400180"
     static let phoneText = "(604) 240-0180"
@@ -69,14 +80,14 @@ extension Color {
 }
 
 extension Font {
-    /// Choice Display, for headings. Grows with the reader's text size, like the two below.
-    static func head(_ size: CGFloat, _ style: TextStyle = .largeTitle) -> Font { .custom("ChoiceDisplay-Bold", size: size, relativeTo: style) }
-    /// Open Sans, for everything else.
-    static func words(_ size: CGFloat, _ style: TextStyle = .body) -> Font { .custom("OpenSans-Regular", size: size, relativeTo: style) }
-    static func strong(_ size: CGFloat, _ style: TextStyle = .body) -> Font { .custom("OpenSans-SemiBold", size: size, relativeTo: style) }
+    /// Best Choice Sans: the shop's heading letters blended with a San Francisco look-alike. Grows with the reader's text size, like the two below.
+    static func head(_ size: CGFloat, _ style: TextStyle = .largeTitle) -> Font { .custom("BestChoiceSans-Bold", size: size, relativeTo: style) }
+    /// The text weights of the same blend.
+    static func words(_ size: CGFloat, _ style: TextStyle = .body) -> Font { .custom("BestChoiceSans-Regular", size: size, relativeTo: style) }
+    static func strong(_ size: CGFloat, _ style: TextStyle = .body) -> Font { .custom("BestChoiceSans-SemiBold", size: size, relativeTo: style) }
 
     static func loadBrand() {
-        for name in ["ChoiceDisplay-Bold", "OpenSans-Regular", "OpenSans-SemiBold"] {
+        for name in ["BestChoiceSans-Bold", "BestChoiceSans-Regular", "BestChoiceSans-SemiBold"] {
             guard let url = Bundle.main.url(forResource: name, withExtension: "ttf"),
                   CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil) else {
                 assertionFailure("Missing font \(name)")
@@ -113,12 +124,13 @@ struct Big: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.strong(19))
+            .font(.strong(Shop.onMac ? 16 : 19))
             .multilineTextAlignment(.center)
             .foregroundStyle(quiet ? Color.brand : .white)
-            .padding(.horizontal, 16)
+            .padding(.horizontal, Shop.onMac ? 24 : 16)
             .padding(.vertical, 8)
-            .frame(maxWidth: .infinity, minHeight: 64)
+            // Full width under a thumb; the size of its words under a mouse.
+            .frame(minWidth: Shop.onMac ? 120 : nil, maxWidth: Shop.onMac ? nil : .infinity, minHeight: Shop.onMac ? 44 : 64)
             .background(quiet ? Color.brand.opacity(0.12) : Color.brand, in: RoundedRectangle(cornerRadius: 32, style: .continuous))
             .contentShape(RoundedRectangle(cornerRadius: 32, style: .continuous))
             .opacity(configuration.isPressed ? 0.7 : 1)
@@ -133,7 +145,7 @@ struct RootView: View {
     @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
-        screen
+        CurrentScreen()
             .id(flow.step)
             .transition(.opacity)
             .frame(maxWidth: 560)
@@ -143,7 +155,12 @@ struct RootView: View {
             .animation(still ? nil : .easeInOut(duration: 0.2), value: flow.step)
     }
 
-    @ViewBuilder private var screen: some View {
+}
+
+struct CurrentScreen: View {
+    @EnvironmentObject private var flow: Flow
+
+    var body: some View {
         switch flow.step {
         case .start: StartScreen()
         case .what: WhatScreen()
@@ -205,10 +222,37 @@ private struct TopBar: View {
 
 /// A scrolling screen with its button (if any) floating in glass at the bottom.
 struct Screen<Content: View, Actions: View>: View {
+    @EnvironmentObject private var flow: Flow
     @ViewBuilder var content: Content
     @ViewBuilder var actions: Actions
 
     var body: some View {
+        if Shop.onMac { mac } else { phone }
+    }
+
+    /// Like a Mac assistant: the page, then Back on the left and the next step on the right.
+    private var mac: some View {
+        VStack(spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) { content }
+                    .padding(.horizontal, 40)
+                    .padding(.top, 16)
+                    .padding(.bottom, 24)
+                    .frame(maxWidth: 840, alignment: .leading)
+                    .frame(maxWidth: .infinity)
+            }
+            Rectangle().fill(Color.black.opacity(0.1)).frame(height: 1)
+            HStack(spacing: 8) {
+                if let back = flow.previous { Button("Back") { flow.step = back }.buttonStyle(Big(quiet: true)) }
+                Spacer(minLength: 0)
+                actions
+            }
+            .padding(.horizontal, 24)
+            .frame(height: 76)
+        }
+    }
+
+    private var phone: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) { content }
                 .padding(.horizontal, 24)
@@ -241,7 +285,7 @@ struct Title: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(text).font(.head(40)).foregroundStyle(Color.brand).accessibilityAddTraits(.isHeader)
+            Text(text).font(.head(Shop.onMac ? 36 : 40)).foregroundStyle(Color.brand).accessibilityAddTraits(.isHeader)
             if let under { Text(under) }
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -252,6 +296,6 @@ extension View {
     func card() -> some View {
         padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.white, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .background(Shop.onMac ? Color.page : .white, in: RoundedRectangle(cornerRadius: Shop.onMac ? 12 : 20, style: .continuous))
     }
 }

@@ -65,35 +65,56 @@ final class Flow: ObservableObject {
 
 struct StartScreen: View {
     @EnvironmentObject private var flow: Flow
-    private let how = ["Tap what is wrong", "Type your name and phone number", "We call you back"]
+    private let how = [Shop.onMac ? "Pick what is wrong" : "Tap what is wrong", "Type your name and phone number", "We call you back"]
 
     var body: some View {
+        if Shop.onMac { mac } else { phone }
+    }
+
+    private var mac: some View {
+        Screen {
+            Title(text: "Garage door broken?", under: "We fix it, day or night. Langley and the Lower Mainland.")
+                .padding(.top, 136)
+            HStack(alignment: .top, spacing: 16) {
+                ForEach(Array(how.enumerated()), id: \.offset) { index, words in
+                    VStack(alignment: .leading, spacing: 12) { number(index + 1); Text(words).font(.words(16)).fixedSize(horizontal: false, vertical: true) }
+                        .frame(maxHeight: .infinity, alignment: .top)
+                        .card()
+                        .accessibilityElement(children: .combine)
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            // They look like something to press, so pressing one starts.
+            .contentShape(Rectangle())
+            .onTapGesture { flow.step = .what }
+        } actions: {
+            Link("Privacy", destination: Shop.privacy).buttonStyle(.plain).foregroundStyle(Color.brand).font(.words(14, .footnote)).padding(.trailing, 16)
+            Button("Book a visit") { flow.step = .what }.buttonStyle(Big()).keyboardShortcut(.defaultAction)
+        }
+    }
+
+    private func number(_ number: Int) -> some View {
+        Text("\(number)")
+            .font(.head(24, .title2))
+            .foregroundStyle(.white)
+            .frame(width: 44, height: 44)
+            .background(Color.brand, in: Circle())
+    }
+
+    private var phone: some View {
         Screen {
             Title(text: "Garage door broken?", under: "We fix it, day or night.\nLangley and the Lower Mainland.")
             VStack(alignment: .leading, spacing: 16) {
                 Text("How booking works").font(.head(26, .title2)).foregroundStyle(Color.deep).accessibilityAddTraits(.isHeader)
                 ForEach(Array(how.enumerated()), id: \.offset) { index, words in
                     HStack(spacing: 16) {
-                        Text("\(index + 1)")
-                            .font(.head(24, .title2))
-                            .foregroundStyle(.white)
-                            .frame(width: 44, height: 44)
-                            .background(Color.brand, in: Circle())
+                        number(index + 1)
                         Text(words).fixedSize(horizontal: false, vertical: true)
                     }
                     .accessibilityElement(children: .combine)
                 }
             }
             .card()
-            Image("Photo")
-                .resizable()
-                .scaledToFill()
-                .frame(maxWidth: .infinity)
-                // Skip a little sky, so his whole face fits.
-                .offset(y: -22)
-                .frame(height: 120, alignment: .top)
-                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                .accessibilityHidden(true)
             Link("Privacy", destination: Shop.privacy)
                 .buttonStyle(.plain)
                 .foregroundStyle(Color.brand)
@@ -114,9 +135,9 @@ struct WhatScreen: View {
 
     var body: some View {
         Screen {
-            Title(text: "What is wrong?", under: "Tap one.")
-            // Close together, so all eight fit on one screen.
-            VStack(spacing: 8) {
+            Title(text: "What is wrong?", under: Shop.onMac ? "Pick one." : "Tap one.")
+            // Close together, so all eight fit on one screen. A Mac has room for two side by side.
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: Shop.onMac ? 2 : 1), spacing: Shop.onMac ? 12 : 8) {
                 ForEach(Problem.all) { problem in
                     Button {
                         flow.problem = problem
@@ -128,13 +149,13 @@ struct WhatScreen: View {
                                 .foregroundStyle(Color.brand)
                                 .frame(width: 32)
                                 .accessibilityHidden(true)
-                            Text(problem.words).font(.strong(18)).multilineTextAlignment(.leading)
+                            Text(problem.words).font(.strong(Shop.onMac ? 16 : 18)).multilineTextAlignment(.leading)
                             Spacer(minLength: 0)
                             Image(systemName: flow.problem == problem ? "checkmark" : "chevron.right")
                                 .foregroundStyle(Color.brand)
                                 .accessibilityHidden(true)
                         }
-                        .frame(minHeight: 32)
+                        .frame(minHeight: Shop.onMac ? 44 : 32)
                         .card()
                         .contentShape(Rectangle())
                     }
@@ -159,22 +180,41 @@ struct WhoScreen: View {
     var body: some View {
         Screen {
             Title(text: "Who do we call?")
-            field("Your name", .name, error: tried && !Booking.nameOK(name) ? "Type your name" : nil) {
-                TextField("", text: $name)
-                    .textContentType(.name)
-                    .submitLabel(.next)
-                    .onSubmit { focus = .phone }
-            }
-            field("Your phone number", .phone, error: tried && !Booking.phoneOK(phone) ? "Type a number we can call" : nil) {
-                TextField("", text: $phone)
-                    .textContentType(.telephoneNumber)
-                    .keyboardType(.phonePad)
+            if Shop.onMac {
+                HStack(alignment: .top, spacing: 16) { nameField; phoneField }
+            } else {
+                nameField
+                phoneField
             }
             field("Anything else? (you can skip this)", .note) {
                 TextField("", text: $flow.note, axis: .vertical).lineLimit(3...6)
             }
         } actions: {
-            Button("Next", action: next).buttonStyle(Big())
+            Button("Next", action: next).buttonStyle(Big()).keyboardShortcut(.defaultAction)
+        }
+        // On a Mac, start typing straight away. A phone would cover half the screen with its keyboard.
+        .task {
+            guard Shop.onMac, !Booking.nameOK(name) else { return }
+            try? await Task.sleep(nanoseconds: 300_000_000)
+            focus = .name
+        }
+    }
+
+    private var nameField: some View {
+        field("Your name", .name, error: tried && !Booking.nameOK(name) ? "Type your name" : nil) {
+            TextField("", text: $name)
+                .textContentType(.name)
+                .submitLabel(.next)
+                .onSubmit { focus = .phone }
+        }
+    }
+
+    private var phoneField: some View {
+        field("Your phone number", .phone, error: tried && !Booking.phoneOK(phone) ? "Type a number we can call" : nil) {
+            TextField("", text: $phone)
+                .textContentType(.telephoneNumber)
+                .keyboardType(.phonePad)
+                .onSubmit(next)
         }
     }
 
@@ -197,9 +237,9 @@ struct WhoScreen: View {
                 .textFieldStyle(.plain)
                 .focused($focus, equals: target)
                 .accessibilityLabel(label)
-                .font(.words(20))
-                .padding(16)
-                .frame(minHeight: 64)
+                .font(.words(Shop.onMac ? 17 : 20))
+                .padding(Shop.onMac ? 12 : 16)
+                .frame(minHeight: Shop.onMac ? 48 : 64)
                 .background(Color.white, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .overlay {
                     RoundedRectangle(cornerRadius: 16, style: .continuous)
@@ -224,7 +264,7 @@ struct CheckScreen: View {
 
     var body: some View {
         Screen {
-            Title(text: "Check, then send", under: "Wrong? Tap Back.")
+            Title(text: "Check, then send", under: Shop.onMac ? "Wrong? Press Back." : "Wrong? Tap Back.")
             VStack(alignment: .leading, spacing: 16) {
                 row("Problem", flow.problem?.words ?? "")
                 row("Name", name)
@@ -242,6 +282,7 @@ struct CheckScreen: View {
                 if sending { ProgressView().tint(.white) } else { Text(failed ? "Try again" : "Send") }
             }
             .buttonStyle(Big())
+            .keyboardShortcut(.defaultAction)
             .disabled(sending)
             // The walk-through checks this before it presses send.
             .accessibilityIdentifier(Booking.isDryRun ? "send-dry" : "send")
@@ -310,7 +351,7 @@ struct DoneScreen: View {
         } actions: {
             Link(destination: Shop.tel) { Label("Call \(Shop.phoneText)", systemImage: "phone.fill") }
                 .buttonStyle(Big(quiet: true))
-            Button("Done", action: flow.startOver).buttonStyle(Big())
+            Button("Done", action: flow.startOver).buttonStyle(Big()).keyboardShortcut(.defaultAction)
         }
     }
 }

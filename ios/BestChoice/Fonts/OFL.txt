@@ -1,4 +1,7 @@
+Best Choice Sans is a blend of Choice Display (from Barlow Condensed) and Open Sans with Inter.
 Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
+Copyright 2020 The Open Sans Project Authors (https://github.com/googlefonts/opensans)
+Copyright 2020 The Inter Project Authors (https://github.com/rsms/inter)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

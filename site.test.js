@@ -68,3 +68,13 @@ test('service and area pages carry the shop address', () => {
     assert.match(fs.readFileSync(join(DIST, f), 'utf8'), /"streetAddress": ?"20690 40th Ave".*"latitude": ?49\.0747/s, f);
   }
 });
+
+test('old addresses his WordPress forwards still land on a real page, here and on switch day', () => {
+  const ht = fs.readFileSync(join(__dirname, 'switch.htaccess'), 'utf8');
+  for (const line of fs.readFileSync(join(__dirname, '_redirects'), 'utf8').trim().split('\n')) {
+    const [from, to] = line.split(/\s+/);
+    assert.ok(exists(to), `${from} goes to ${to}, which is missing`);
+    const rule = [...ht.matchAll(/^RewriteRule \^(\S+) (\S+) \[R=30/gm)].find(([, p]) => new RegExp('^' + p).test(from.slice(1)));
+    assert.equal(rule?.[2], to, `${from} in switch.htaccess`);
+  }
+});

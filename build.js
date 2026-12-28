@@ -326,51 +326,69 @@ if (!LIVE) {
   // At most one moving picture per platform, and only once it has been filmed.
   const gif = (name, alt) => existsSync(join(ROOT, `app/${name}.gif`))
     ? `<picture><source media="(prefers-reduced-motion: reduce)" srcset="${media(`${name}.jpg`)}"><img src="${media(`${name}.gif`)}" alt="${alt}" loading="lazy"></picture>\n` : '';
+  const card = (id, name, pic, alt, steps) => `<details class="ap-card" id="${id}"><summary>${name}</summary><div class="ap-in"><p>${steps}</p>${gif(pic, alt)}</div></details>`;
   page({
     path: '/app/', noindex: true,
-    title: 'The Best Choice app | Best Choice Garage Doors',
+    title: 'Get our app | Best Choice Garage Doors',
     description: 'Call or book a garage door repair in three steps, on your phone or computer.',
-    h1: 'The Best Choice App',
-    lead: 'Call or book a repair in three steps. On your phone or computer.',
+    h1: 'Get our app',
+    lead: 'Book a garage door repair in three steps.',
+    eyebrow: `<div class="ap-go"><a class="sx-btn sx-btn--book" id="ap-main" href="/app/web/">Open the app</a><p><a id="ap-alt" href="/contact/">Or book on our website</a></p></div>`,
     body: `<style>
-.scroll-top-btn { display: none !important; }
-.ap { max-width: 1200px; margin: 0 auto; }
+.scroll-top-btn, .sx-subhero .breadcrumb, .sx-subhero .sx-btns { display: none !important; }
+.sx-subhero { background: var(--bc-teal) !important; padding: 40px 0 !important; min-height: 0; clip-path: none; text-align: center; }
+.sx-subhero::before { display: none; }
+.sx-subhero h1, .sx-subhero p { text-shadow: none; text-align: center; max-width: none; margin-left: auto; margin-right: auto; }
+.ap-go { margin-top: 24px; }
+.ap-go p { margin: 12px 0 0; }
+.ap-go p a { color: #fff; display: inline-block; padding: 8px; }
+#ap-main { background: #fff; color: var(--bc-teal); text-transform: none; height: 56px; justify-content: center; min-width: 280px; }
+.ap { max-width: 800px; margin: 0 auto; }
+.ap h2 { font-size: 28px; margin: 0 0 16px; text-align: center; }
 .ap video { display: block; width: 100%; height: auto; border-radius: 16px; }
-.ap-get { margin-top: 80px; text-align: center; }
-.ap .ap-get h2 { margin: 0 0 24px; }
-.ap .sx-btns { justify-content: center; margin: 0 0 32px; }
-.ap-how { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; text-align: left; }
-.ap-how > div { background: var(--bc-surface); border-radius: 16px; padding: 24px; }
-.ap .ap-how h3 { font-size: 24px; line-height: 1.25; color: var(--bc-teal); margin: 0 0 8px; }
-.ap .ap-how p { margin: 0; line-height: 1.6; }
-.ap-how picture { display: flex; align-items: center; justify-content: center; height: 520px; margin-bottom: 16px; }
-.ap-how img { max-width: 100%; max-height: 100%; width: auto; height: auto; border-radius: 12px; border: 1px solid var(--bc-sage); }
-@media (max-width: 820px) {
-  .ap-get { margin-top: 56px; }
-  .ap .sx-btns { margin-bottom: 24px; }
-  .ap-how { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .ap-how > div { padding: 20px; }
-  .ap-how picture { height: auto; }
-  .ap-how img { max-height: 520px; }
+.ap-get { margin-top: 56px; }
+.ap-card { background: var(--bc-surface); border-radius: 16px; margin-bottom: 12px; }
+.ap-card summary { font: 700 22px/1.25 'Choice Display', sans-serif; color: var(--bc-teal); padding: 20px 24px; cursor: pointer; }
+.ap-in { display: flex; gap: 24px; align-items: center; justify-content: space-between; padding: 0 24px 24px; }
+.ap .ap-in p { margin: 0; line-height: 1.6; font-size: 18px; }
+.ap-in picture { flex: none; }
+.ap-in img { display: block; width: 220px; height: auto; border-radius: 12px; border: 1px solid var(--bc-sage); }
+#ap-mac img, #ap-pc img { width: 400px; }
+@media (max-width: 640px) {
+  .ap-get { margin-top: 40px; }
+  .ap-in { flex-direction: column; align-items: stretch; }
+  .ap-in img, #ap-mac img, #ap-pc img { width: 100%; max-width: 300px; margin: 0 auto; }
+  #ap-main { width: 100%; min-width: 0; }
 }
 </style>
 <div class="ap">
+<h2>Watch how to book (30 seconds)</h2>
 <video controls playsinline preload="metadata" poster="${media('trailer.jpg')}" width="1280" height="720" aria-label="With sound. A cartoon of Brian explains how to book: press Book a visit, tap what is wrong, type your name and phone number, press Send.">
 <source src="${media('trailer.mp4')}" type="video/mp4">
 </video>
 <div class="ap-get">
-<div>
-<h2>Get the App</h2>
-<div class="sx-btns"><a class="sx-btn sx-btn--book" href="/app/web/">Open the app</a>${MAC_OUT ? `<a class="sx-btn sx-btn--call" href="${MAC}">Download for Mac</a>` : ''}</div>
-<div class="ap-how">
-<div>${gif('iphone', 'Booking a visit in the app, at iPhone size')}<h3>iPhone</h3><p>Open the app in Safari. Tap Share, then Add to Home Screen.</p></div>
-<div>${gif('android', 'Booking a visit in the app, at Android phone size')}<h3>Android</h3><p>Open the app in Chrome. Tap Install.</p></div>
-<div>${gif('mac', 'Booking a made-up visit on a Mac')}<h3>Mac</h3><p>${MAC_OUT ? 'Download it, unzip it and drag Best Choice into Applications.' : 'Open the app in Chrome. Press Install.'}</p></div>
-<div>${gif('pc', 'Booking a visit in the app, at computer size')}<h3>Windows and Linux</h3><p>Open the app in Chrome or Edge. Click Install.</p></div>
+<h2>Keep it on your phone or computer</h2>
+${card('ap-iphone', 'iPhone and iPad', 'iphone', 'Booking a visit in the app, at iPhone size', 'Open the app in Safari. Tap Share (on newer iPhones it is under the three dots), then Add to Home Screen.')}
+${card('ap-android', 'Android', 'android', 'Booking a visit in the app, at Android phone size', 'Open the app in Chrome. Tap Install.')}
+${card('ap-mac', 'Mac', 'mac', 'Booking a made-up visit on a Mac', MAC_OUT ? `<a href="${MAC}">Download for Mac</a>, open the zip and drag Best Choice into Applications.` : 'Open the app in Chrome. Press Install.')}
+${card('ap-pc', 'Windows and Linux', 'pc', 'Booking a visit in the app, at computer size', 'Open the app in Chrome or Edge. Click Install.')}
 </div>
 </div>
-</div>
-</div>`,
+<script>
+(() => {
+  const ua = navigator.userAgent;
+  const touchMac = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1;
+  const id = /iPhone|iPad/.test(ua) || touchMac ? 'ap-iphone' : /Android/.test(ua) ? 'ap-android' : /Macintosh/.test(ua) ? 'ap-mac' : 'ap-pc';
+  const mine = document.getElementById(id);
+  mine.open = true;
+  mine.parentNode.insertBefore(mine, mine.parentNode.querySelector('.ap-card'));
+  if (id === 'ap-mac' && ${MAC_OUT}) {
+    const main = document.getElementById('ap-main'), alt = document.getElementById('ap-alt');
+    main.href = '${MAC}'; main.textContent = 'Download for Mac';
+    alt.href = '/app/web/'; alt.textContent = 'Or use it in your browser';
+  }
+})();
+</script>`,
   });
 }
 

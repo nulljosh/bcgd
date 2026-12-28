@@ -19,8 +19,8 @@ targets:
         PRODUCT_NAME: BestChoice
         PRODUCT_BUNDLE_IDENTIFIER: com.joshuatrommel.bestchoice
         CODE_SIGN_STYLE: Automatic
-        MARKETING_VERSION: "1.0"
-        CURRENT_PROJECT_VERSION: 3
+        MARKETING_VERSION: "1.1"
+        CURRENT_PROJECT_VERSION: 5
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Best Choice
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.lifestyle

@@ -1,10 +1,8 @@
 <div align="center">
 
-<img src="icon.svg" alt="BC Garage Doors" width="80" />
+<img src="icon.svg" alt="Best Choice Garage Doors" width="80" />
 
 ![License: MIT](https://img.shields.io/badge/license-MIT-1B5959)
-
-[bcgd.jaybulb.com](https://bcgd.jaybulb.com)
 
 </div>
 
@@ -17,6 +15,12 @@ A redesign of [bcgaragedoors.ca](https://bcgaragedoors.ca), the site for Best Ch
 - Every address on the current site works here too
 - Plain static HTML, no framework and no packages to install
 - A customer app that calls or books in three steps: iPhone and Mac in `ios/`, Android, Windows and Linux in `app/web/`
+
+## The app
+
+Version 1.1. [Download for Mac](https://github.com/nulljosh/bcgd/releases/latest/download/BestChoice-mac.zip). What changed in each version is in `docs/changelog.md`.
+
+It uses Best Choice Sans, our own blend of the shop's two fonts and Inter (`scripts/blend-font.py`, SIL Open Font License).
 
 ## Build
 
