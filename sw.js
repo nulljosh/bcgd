@@ -28,6 +28,9 @@ self.addEventListener("fetch", e => {
   // Same-origin GETs only; APIs are cross-origin and stay network-only.
   if (e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin) return;
 
+  // Video asks for byte ranges, which the cache cannot answer: leave it to the network.
+  if (e.request.headers.has("range")) return;
+
   // HTML must never come from cache first: it names the hashed bundles, so one
   // stale page pins a whole stale build and the site stops shipping updates to
   // anyone who has already visited. Network first, cache only as an offline fallback.

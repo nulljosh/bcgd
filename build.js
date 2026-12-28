@@ -308,6 +308,33 @@ page({
 });
 
 const today = new Date().toISOString().slice(0, 10);
+// The customer app: a film of it being tested and a few of its screens. It isn't in the
+// App Store, so this stays on our copy, out of Google and out of the switch build.
+if (!LIVE) {
+  cpSync(join(ROOT, 'app'), join(OUT, 'app'), { recursive: true });
+  const screens = [['home', 'Home'], ['services', 'Services'], ['service', 'A repair, with the signs to look for'], ['book', 'Booking a service'], ['tips', 'Tips'], ['contact', 'Contact']];
+  page({
+    path: '/app/', noindex: true,
+    title: 'Best Choice iPhone app | Best Choice Garage Doors',
+    description: 'The Best Choice Garage Doors iPhone app: book a repair, call any time and read garage door tips.',
+    h1: 'The Best Choice iPhone App',
+    lead: 'Book a repair, call any time and read the tips. Not in the App Store yet.',
+    body: `<div class="sx-center">
+<h2>Watch it being tested</h2>
+<p>Every screen, filmed with the app running on a Mac. The customer is made up.</p>
+<video controls autoplay muted loop playsinline preload="metadata" poster="/app/home.jpg" width="590" height="1182" style="width:min(100%,340px);height:auto;border-radius:28px;border:2px solid #1B5959">
+<source src="/app/tour.mp4" type="video/mp4">
+</video>
+</div>
+<div class="sx-center">
+<h2>The screens</h2>
+<div style="display:flex;flex-wrap:wrap;gap:16px;justify-content:center;max-width:800px;margin:0 auto">
+${screens.map(([file, alt]) => `<img src="/app/${file}.jpg" alt="${alt}" loading="lazy" width="590" height="1182" style="width:min(42vw,240px);height:auto;border-radius:20px;border:1px solid #8DA6A6">`).join('\n')}
+</div>
+</div>`,
+  });
+}
+
 writeFileSync(join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${paths.map(p => `  <url><loc>${SITE}${p}</loc><lastmod>${wp.get(p)?.modified ?? today}</lastmod></url>`).join('\n')}

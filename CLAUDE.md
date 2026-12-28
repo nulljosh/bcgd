@@ -32,6 +32,8 @@ Cloudflare Pages project `bcgd` (proxied CNAME to `bcgd.pages.dev`), not Vercel.
 node --test && npx wrangler pages deploy dist --project-name=bcgd --branch=main --commit-dirty=true
 ```
 
+`app/` holds the film and screens behind `/app/`, the preview of the iPhone app. Ours only: `noindex` and left out of the switch build.
+
 ## Leads
 
 The booking form posts to `https://api.jaybulb.com/rest/bcgd_leads` (jaybulb-api, Cloudflare Worker + D1). Anyone can add a lead, only the owner can read them. The email field goes inside `message`, the table has no column for it. A sent form lands on `/thank-you/`, like his. Doorstock's dashboard imports the rows.
