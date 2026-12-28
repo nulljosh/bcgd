@@ -33,6 +33,9 @@ struct BCGDApp: App {
                     .tint(.doorstock)
                     .environment(store)
                     .environment(account)
+                    #if DEBUG
+                    .task { await QATour.run(store, account, tab: $tab) }
+                    #endif
                     // ponytail: poll every 30 s while open; a push channel can replace it if the crew grows
                     .task {
                         while !Task.isCancelled {
@@ -50,8 +53,8 @@ struct BCGDApp: App {
 
     private func authenticate() {
         #if DEBUG
-        if UserDefaults.standard.bool(forKey: "skipLock") { unlocked = true; return } // QA on a simulator with someone else's passcode
         tab = UserDefaults.standard.integer(forKey: "qaTab") // screenshots: launch with -qaTab 2 to open Inventory
+        if UserDefaults.standard.bool(forKey: "skipLock") { unlocked = true; return } // QA on a simulator with someone else's passcode
         #endif
         let context = LAContext()
         var error: NSError?

@@ -15,6 +15,7 @@ extension Color {
 enum Grid {
     static let tiles = [GridItem(.adaptive(minimum: 170), spacing: 12)]
     static let cards = [GridItem(.adaptive(minimum: 220), spacing: 12)]
+    static let stats = [GridItem(.adaptive(minimum: 150), spacing: 12)]   // two across on any iPhone
 }
 
 extension View {
@@ -61,6 +62,29 @@ struct Shelf<Content: View>: View {
             Label(title, systemImage: symbol).font(.headline)
             content
         }
+    }
+}
+
+/// Rows in one card with hairlines between them. A row sets its own height, so a link covers all of it.
+struct RowCard<Item: Identifiable, Row: View>: View {
+    let items: [Item]
+    @ViewBuilder let row: (Item) -> Row
+
+    init(_ items: [Item], @ViewBuilder row: @escaping (Item) -> Row) {
+        self.items = items
+        self.row = row
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(items) { item in
+                row(item)
+                if item.id != items.last?.id { Divider() }
+            }
+        }
+        .padding(.horizontal, 16)
+        .frame(maxWidth: .infinity)
+        .background(Color.card, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
     }
 }
 

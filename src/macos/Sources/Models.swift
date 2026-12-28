@@ -98,6 +98,31 @@ extension Job {
     }
 }
 
+extension Job {
+    /// A North American number anywhere in the notes. Dates, model numbers and postal codes are not.
+    private static let phonePattern = try! NSRegularExpression(
+        pattern: #"(?<![0-9])(?:\+?1[ .-]?)?\(?[2-9][0-9]{2}\)?[ .-]?[0-9]{3}[ .-]?[0-9]{4}(?![0-9])"#)
+    /// The choices on the booking form, the same on the website and in the customer app.
+    private static let bookable: Set<String> = ["Garage Door Repair", "Maintenance", "Emergency Repair", "Springs", "Cables",
+                                                "Rollers", "Hinges", "Track", "Panels", "Keypads", "Clickers", "Weather Strips"]
+
+    /// The customer's number, when the notes carry one. Website and app bookings put it on the first line.
+    var phone: String? {
+        let all = NSRange(detail.startIndex..., in: detail)
+        guard let found = Job.phonePattern.firstMatch(in: detail, range: all), let range = Range(found.range, in: detail) else { return nil }
+        return String(detail[range])
+    }
+
+    var callURL: URL? { phone.flatMap { URL(string: "tel:" + $0.filter { $0.isNumber || $0 == "+" }) } }
+
+    /// What a booking asked for: the choice written under the phone number, e.g. "Springs".
+    var service: String? {
+        let lines = detail.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }
+        guard status == .lead, lines.count > 1, let phone, lines[0].contains(phone), Job.bookable.contains(lines[1]) else { return nil }
+        return lines[1]
+    }
+}
+
 struct Job: Identifiable, Codable {
     var id = UUID()
     var customer: String
@@ -221,6 +246,24 @@ final class Store {
     var todayJobs: [Job] { jobs.filter { $0.isToday && $0.status == .scheduled } }
 
     func part(_ id: UUID) -> Part? { parts.first { $0.id == id } }
+
+    /// Bookings nobody has quoted yet, newest first.
+    var newLeads: [Job] { jobs.filter { $0.status == .lead }.sorted { $0.created > $1.created } }
+
+    /// Scheduled jobs from now through the next seven days, in time order.
+    var weekAhead: [Job] {
+        let start = Calendar.current.startOfDay(for: Date())
+        guard let end = Calendar.current.date(byAdding: .day, value: 7, to: start) else { return [] }
+        return jobs.filter { j in j.status == .scheduled && (j.scheduled.map { $0 >= start && $0 < end } ?? false) }
+            .sorted { ($0.scheduled ?? .distantFuture) < ($1.scheduled ?? .distantFuture) }
+    }
+
+    /// What the shelf is worth at cost, or nil while no part has a cost.
+    var stockValueCents: Int? {
+        let priced = parts.filter { $0.costCents != nil }
+        return priced.isEmpty ? nil : priced.reduce(0) { $0 + ($1.costCents ?? 0) * $1.quantity }
+    }
+    var unpricedParts: Int { parts.filter { $0.costCents == nil }.count }
 
     /// Today's route: jobs assigned to me first, then time order.
     var todayRoute: [Job] {

@@ -12,12 +12,59 @@ struct DashboardView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 32) {
-                    LazyVGrid(columns: Grid.tiles, spacing: 12) {
+                    LazyVGrid(columns: Grid.stats, spacing: 12) {
                         StatTile(label: "Parts in stock", value: store.parts.reduce(0) { $0 + $1.quantity }, symbol: "shippingbox")
                         StatTile(label: "Low stock", value: store.lowStockParts.count, symbol: "exclamationmark.triangle", alert: !store.lowStockParts.isEmpty)
                         StatTile(label: "Open jobs", value: store.jobs.filter { $0.status != .paid }.count, symbol: "list.clipboard")
                         StatTile(label: "Jobs paid", value: store.jobs.filter { $0.status == .paid }.count, symbol: "checkmark.circle")
                     }
+                    Shelf("New bookings", symbol: JobStatus.lead.symbol) {
+                        if store.newLeads.isEmpty {
+                            EmptyTile(symbol: "tray", text: "No new bookings from the website or the app")
+                        } else {
+                            // Redrawn each minute so "2 minutes ago" stays true.
+                            TimelineView(.everyMinute) { _ in
+                                LazyVGrid(columns: Grid.cards, spacing: 12) {
+                                    ForEach(store.newLeads.prefix(4)) { job in
+                                        NavigationLink(value: job.id) {
+                                            JobCard(job: job, age: "Came in " + job.created.formatted(.relative(presentation: .named)))
+                                        }
+                                        .buttonStyle(.plain)
+                                    }
+                                }
+                            }
+                            if store.newLeads.count > 4 {
+                                Text("\(store.newLeads.count - 4) more on the Jobs board").font(.footnote).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    Shelf("Next 7 days", symbol: "calendar") {
+                        if store.weekAhead.isEmpty {
+                            EmptyTile(symbol: "calendar", text: "Nothing scheduled this week")
+                        } else {
+                            RowCard(store.weekAhead) { job in
+                                NavigationLink(value: job.id) {
+                                    HStack(spacing: 12) {
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            Text(job.customer).font(.body.weight(.medium)).foregroundStyle(Color.primary).lineLimit(1)
+                                            if !job.address.isEmpty { Text(job.address).font(.footnote).foregroundStyle(.secondary).lineLimit(1) }
+                                        }
+                                        Spacer()
+                                        if let when = job.scheduled {
+                                            Text(when.formatted(.dateTime.weekday(.abbreviated).hour().minute()))
+                                                .font(.footnote).monospacedDigit().foregroundStyle(.secondary)
+                                                .fixedSize()
+                                        }
+                                    }
+                                    .padding(.vertical, 12)
+                                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                                    .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+                    Shelf("Pipeline", symbol: "chart.bar") { PipelineBar(jobs: store.jobs) }
                     if !store.lowStockParts.isEmpty {
                         Shelf("Low stock", symbol: "exclamationmark.triangle") {
                             LazyVGrid(columns: Grid.tiles, spacing: 12) {
@@ -30,16 +77,100 @@ struct DashboardView: View {
                             }
                         }
                     }
+                    if let value = store.stockValueCents {
+                        Shelf("On the shelf", symbol: "dollarsign.circle") {
+                            HStack {
+                                Text("Stock value at cost")
+                                Spacer()
+                                Text("$" + (Double(value) / 100).formatted(.number.grouping(.automatic).precision(.fractionLength(2))))
+                                    .font(.body.weight(.semibold)).monospacedDigit()
+                            }
+                            .cardBackground()
+                            if store.unpricedParts > 0 {
+                                Text(store.unpricedParts == 1 ? "1 part has no cost yet, so it counts as zero." : "\(store.unpricedParts) parts have no cost yet, so they count as zero.").font(.footnote).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    if !store.history.isEmpty {
+                        Shelf("Recent changes", symbol: "clock.arrow.circlepath") {
+                            RowCard(Array(store.history.prefix(5))) { change in
+                                HStack(spacing: 12) {
+                                    Text((change.delta > 0 ? "+" : "") + "\(change.delta)")
+                                        .font(.body.weight(.semibold)).monospacedDigit()
+                                        .foregroundStyle(change.delta < 0 ? Color.primary : Color.doorstock)
+                                        .frame(minWidth: 36, alignment: .leading)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(change.partName).lineLimit(1)
+                                        Text(change.reason).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
+                                    }
+                                    Spacer()
+                                    Text(change.date.formatted(.relative(presentation: .named))).font(.footnote).foregroundStyle(.secondary)
+                                        .fixedSize()
+                                }
+                                .padding(.vertical, 12)
+                                .frame(minHeight: 44)
+                            }
+                        }
+                    }
                 }
                 .padding(20)
                 .frame(maxWidth: 760)
                 .frame(maxWidth: .infinity)
             }
+            #if DEBUG
+            .defaultScrollAnchor(UserDefaults.standard.bool(forKey: "qaBottom") ? .bottom : .top) // screenshots of the lower shelves
+            #endif
             .background(Color.page)
             .navigationTitle("Doorstock")
             .navigationDestination(for: UUID.self) { JobDetailView(jobID: $0) }
             .sheet(item: $editing) { PartEditor(part: $0) }
         }
+    }
+}
+
+/// How many jobs sit at each step, as one bar. A step with nothing in it still shows, so the order reads.
+struct PipelineBar: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    let jobs: [Job]
+
+    private func count(_ status: JobStatus) -> Int { jobs.filter { $0.status == status }.count }
+
+    var body: some View {
+        // Five words side by side stop fitting at the largest text sizes: list them instead.
+        if typeSize.isAccessibilitySize {
+            VStack(spacing: 8) {
+                ForEach(JobStatus.allCases, id: \.self) { status in
+                    HStack {
+                        Text(status.rawValue)
+                        Spacer()
+                        Text("\(count(status))").fontWeight(.bold).monospacedDigit()
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+            .cardBackground()
+        } else {
+            bar
+        }
+    }
+
+    private var bar: some View {
+        HStack(alignment: .top, spacing: 4) {
+            ForEach(JobStatus.allCases, id: \.self) { status in
+                let count = count(status)
+                VStack(spacing: 8) {
+                    Text("\(count)")
+                        .font(.system(size: 22, weight: .bold, design: .rounded)).monospacedDigit()
+                        .foregroundStyle(count == 0 ? Color.secondary : Color.primary)
+                    Capsule().fill(count == 0 ? Color.secondary.opacity(0.2) : status == .paid ? Color.secondary : Color.doorstock).frame(height: 6)
+                    Text(status.rawValue).font(.caption2).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
+                }
+                .frame(maxWidth: .infinity)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(status.rawValue): \(count)")
+            }
+        }
+        .cardBackground()
     }
 }
 
@@ -279,6 +410,8 @@ struct JobsView: View {
                 }
                 .padding(20)
             }
+            // Without this a board shorter than the screen floats in the middle of it.
+            .defaultScrollAnchor(.topLeading)
             .background(Color.page)
             .navigationTitle("Jobs")
             .navigationDestination(for: UUID.self) { JobDetailView(jobID: $0) }
@@ -303,22 +436,23 @@ struct JobCard: View {
     let job: Job
     var showsStatus = false
     var showsRoute = false
+    var age: String? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(job.customer).font(.body.weight(.semibold)).lineLimit(1)
             if showsStatus { StatusPill(status: job.status) }
+            if let age { fact("clock", age) }
+            if let service = job.service { fact("wrench.and.screwdriver", service) }
             if !job.address.isEmpty { fact("mappin", job.address) }
             if let who = job.assignee.flatMap({ store.crewNames[$0] }) { fact("person", who) }
             if let date = job.scheduled { fact("clock", date.formatted(date: .abbreviated, time: .shortened)) }
-            if !job.parts.isEmpty { fact("shippingbox", "\(job.parts.reduce(0) { $0 + $1.quantity }) parts") }
-            HStack(spacing: 8) {
-                if let next = job.status.next {
-                    Button(next.rawValue, systemImage: "arrow.right") { store.advance(job.id) }
-                }
-                if showsRoute, let url = job.routeURL {
-                    Link(destination: url) { Label("Route", systemImage: "arrow.triangle.turn.up.right.diamond") }
-                }
+            let parts = job.parts.reduce(0) { $0 + $1.quantity }
+            if parts > 0 { fact("shippingbox", parts == 1 ? "1 part" : "\(parts) parts") }
+            // Call and Route shrink to their icons when the words would push past the card.
+            ViewThatFits(in: .horizontal) {
+                actions(iconsOnly: false)
+                actions(iconsOnly: true)
             }
             .buttonStyle(.bordered)
             .buttonBorderShape(.capsule)
@@ -327,6 +461,28 @@ struct JobCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .cardBackground()
         .contentShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+    }
+
+    private func actions(iconsOnly: Bool) -> some View {
+        HStack(spacing: 8) {
+            if let next = job.status.next {
+                Button(next.rawValue, systemImage: "arrow.right") { store.advance(job.id) }
+            }
+            if let url = job.callURL {
+                Link(destination: url) { action("Call", "phone", iconOnly: iconsOnly) }
+            }
+            if showsRoute, let url = job.routeURL {
+                Link(destination: url) { action("Route", "arrow.triangle.turn.up.right.diamond", iconOnly: iconsOnly) }
+            }
+        }
+    }
+
+    @ViewBuilder private func action(_ title: String, _ symbol: String, iconOnly: Bool) -> some View {
+        if iconOnly {
+            Label(title, systemImage: symbol).labelStyle(.iconOnly)
+        } else {
+            Label(title, systemImage: symbol)
+        }
     }
 
     private func fact(_ symbol: String, _ text: String) -> some View {
@@ -382,6 +538,9 @@ struct JobDetailView: View {
                     TextField("Name", text: $store.jobs[i].customer)
                     TextField("Address", text: $store.jobs[i].address)
                     TextField("Notes", text: $store.jobs[i].detail, axis: .vertical)
+                    if let phone = store.jobs[i].phone, let url = store.jobs[i].callURL {
+                        Link(destination: url) { Label("Call \(phone)", systemImage: "phone") }
+                    }
                 }
                 Section("When") { ScheduleField(date: $store.jobs[i].scheduled) }
                 if !store.crewNames.isEmpty {
