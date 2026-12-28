@@ -56,6 +56,13 @@ jobs:
           xcrun simctl boot "$D"; xcrun simctl bootstatus "$D" -b | tail -1
           DEV="$D" WAIT=12 OUT="$GITHUB_WORKSPACE/shots" zsh launch/banner/shots.sh "$PWD/src/ios/build/Debug-iphonesimulator/BCGD.app"
           ls "$GITHUB_WORKSPACE/shots"
+          # A film of the app walking through its screens with the same made-up shop.
+          BID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$PWD/src/ios/build/Debug-iphonesimulator/BCGD.app/Info.plist")
+          xcrun simctl terminate "$D" "$BID" 2>/dev/null || true
+          xcrun simctl io "$D" recordVideo --codec=h264 --force "$GITHUB_WORKSPACE/shots/tour.mp4" & REC=$!
+          xcrun simctl launch "$D" "$BID" -skipLock YES -qaTour YES
+          sleep 45
+          kill -INT $REC 2>/dev/null || true; wait $REC 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:

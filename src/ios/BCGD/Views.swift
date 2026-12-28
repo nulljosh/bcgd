@@ -410,6 +410,8 @@ struct JobsView: View {
                 }
                 .padding(20)
             }
+            // Without this a board shorter than the screen floats in the middle of it.
+            .defaultScrollAnchor(.topLeading)
             .background(Color.page)
             .navigationTitle("Jobs")
             .navigationDestination(for: UUID.self) { JobDetailView(jobID: $0) }
@@ -445,7 +447,8 @@ struct JobCard: View {
             if !job.address.isEmpty { fact("mappin", job.address) }
             if let who = job.assignee.flatMap({ store.crewNames[$0] }) { fact("person", who) }
             if let date = job.scheduled { fact("clock", date.formatted(date: .abbreviated, time: .shortened)) }
-            if !job.parts.isEmpty { fact("shippingbox", "\(job.parts.reduce(0) { $0 + $1.quantity }) parts") }
+            let parts = job.parts.reduce(0) { $0 + $1.quantity }
+            if parts > 0 { fact("shippingbox", parts == 1 ? "1 part" : "\(parts) parts") }
             // Call and Route shrink to their icons when the words would push past the card.
             ViewThatFits(in: .horizontal) {
                 actions(iconsOnly: false)

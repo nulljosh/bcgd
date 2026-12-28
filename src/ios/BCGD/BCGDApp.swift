@@ -33,6 +33,9 @@ struct BCGDApp: App {
                     .tint(.doorstock)
                     .environment(store)
                     .environment(account)
+                    #if DEBUG
+                    .task { await QATour.run(store, account, tab: $tab) }
+                    #endif
                     // ponytail: poll every 30 s while open; a push channel can replace it if the crew grows
                     .task {
                         while !Task.isCancelled {
