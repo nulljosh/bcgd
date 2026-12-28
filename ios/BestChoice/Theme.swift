@@ -52,6 +52,7 @@ extension Font {
 // MARK: - Buttons: the site's two capsules. Call is charcoal, Book is teal.
 
 struct Capsule50: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var still
     var fill: Color
     var text: Color = .white
     var outline: Color? = nil
@@ -63,15 +64,15 @@ struct Capsule50: ButtonStyle {
             .textCase(.uppercase)
             .multilineTextAlignment(.center)
             .foregroundStyle(text)
-            .padding(.horizontal, 20)
+            .padding(.horizontal, 16)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity, minHeight: 50)
             // A capsule at one line; a label that wraps at large text keeps its corners off the glyph.
             .background(fill, in: RoundedRectangle(cornerRadius: 25))
             .overlay { if let outline { RoundedRectangle(cornerRadius: 25).strokeBorder(outline, lineWidth: 2) } }
             .opacity(configuration.isPressed ? 0.8 : 1)
-            .scaleEffect(configuration.isPressed ? 0.98 : 1)
-            .animation(.spring(response: 0.3, dampingFraction: 0.6), value: configuration.isPressed)
+            .scaleEffect(configuration.isPressed && !still ? 0.98 : 1)
+            .animation(still ? nil : .easeInOut(duration: 0.2), value: configuration.isPressed)
     }
 }
 
@@ -192,9 +193,9 @@ struct PlanksBand<Content: View>: View {
 
     var body: some View {
         content
-            .padding(.horizontal, 20)
-            .padding(.top, 28)
-            .padding(.bottom, 28 + drop)
+            .padding(.horizontal, 16)
+            .padding(.top, 32)
+            .padding(.bottom, 32 + drop)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background {
                 ZStack {
@@ -257,7 +258,7 @@ struct Pill: View {
         Text(text)
             .font(.head(17, relativeTo: .subheadline))
             .foregroundStyle(.white)
-            .padding(.horizontal, 18)
+            .padding(.horizontal, 16)
             .frame(minHeight: 44)
             .background(Color.teal, in: Capsule())
     }
@@ -265,7 +266,7 @@ struct Pill: View {
 
 struct Stars: View {
     var body: some View {
-        HStack(spacing: 2) {
+        HStack(spacing: 4) {
             ForEach(0..<5, id: \.self) { _ in Image(systemName: "star.fill") }
         }
         .font(.footnote)

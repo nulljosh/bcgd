@@ -62,6 +62,7 @@ struct BookView: View {
     @State private var sent = false
     @State private var tried = false
     @FocusState private var focus: Field?
+    @Environment(\.accessibilityReduceMotion) private var still
 
     private enum Field { case name, phone, email, message }
 
@@ -88,6 +89,12 @@ struct BookView: View {
         .navigationTitle("Book")
         .onAppear(perform: pick)
         .onChange(of: router.asked) { _ in sent = false; pick() }
+        #if DEBUG
+        // The filmed walk-through picks a service, then sends.
+        .onReceive(NotificationCenter.default.publisher(for: .qaBook)) { note in
+            if let choice = note.object as? String { service = choice } else if Booking.isDryRun { submit() }
+        }
+        #endif
     }
 
     private func pick() {
@@ -127,7 +134,7 @@ struct BookView: View {
                             Text(option)
                                 .font(.copyBold(14, relativeTo: .subheadline))
                                 .foregroundStyle(picked ? Color.white : Color.deep)
-                                .padding(.horizontal, 14)
+                                .padding(.horizontal, 16)
                                 .frame(minHeight: 44)
                                 .background(picked ? Color.teal : Color.surface, in: Capsule())
                                 .overlay(Capsule().strokeBorder(Color.teal, lineWidth: 1))
@@ -170,7 +177,7 @@ struct BookView: View {
             }
             .buttonStyle(.plain)
         }
-        .padding(20)
+        .padding(16)
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
@@ -180,17 +187,17 @@ struct BookView: View {
     }
 
     private func field<Content: View>(_ label: String, _ target: Field, error: String? = nil, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
             Text(label).font(.copyBold(14, relativeTo: .subheadline)).foregroundStyle(Color.deep)
                 .accessibilityHidden(true)
             content()
                 .font(.copy())
                 .foregroundStyle(Color.charcoal)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 11)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
                 .frame(minHeight: 50)
-                .background(Color.surface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(error == nil ? Color.teal : Color.alert, lineWidth: 1))
+                .background(Color.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(error == nil ? Color.teal : Color.alert, lineWidth: 1))
                 // The whole box focuses the field, not only the line of text in it.
                 .contentShape(Rectangle())
                 .onTapGesture { focus = target }
@@ -227,7 +234,7 @@ struct BookView: View {
                 try await Booking.send(body)
                 Request.add(Request(service: service, message: note))
                 message = ""; tried = false
-                withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) { sent = true }
+                withAnimation(still ? nil : .easeInOut(duration: 0.2)) { sent = true }
             } catch {
                 failed = true
                 announce("Could not send that. Please call \(Shop.phoneText)")
@@ -237,7 +244,7 @@ struct BookView: View {
     }
 
     private var thanks: some View {
-        VStack(alignment: .leading, spacing: 20) {
+        VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .top, spacing: 12) {
                 RoundIcon(symbol: "checkmark")
                 // His own thank-you page.
@@ -247,9 +254,9 @@ struct BookView: View {
             .siteCard()
             Link(destination: Shop.tel) { Label("Call anytime \(Shop.phoneText)", systemImage: "phone.fill") }
                 .buttonStyle(Capsule50(fill: .charcoal))
-            Button("Send another request") { withAnimation { sent = false } }
+            Button("Send another request") { withAnimation(still ? nil : .easeInOut(duration: 0.2)) { sent = false } }
                 .buttonStyle(Capsule50(fill: .white, text: .teal, outline: .teal))
         }
-        .padding(20)
+        .padding(16)
     }
 }

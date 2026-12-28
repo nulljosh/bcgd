@@ -22,7 +22,7 @@ struct TipsView: View {
                     Text("No tips match that.").font(.copy()).foregroundStyle(Color.charcoal).padding(.top, 24)
                 }
             }
-            .padding(20)
+            .padding(16)
         }
         .background(Color.white)
         .navigationTitle("Tips")
@@ -68,7 +68,7 @@ struct PageView: View {
                     Article(html: Self.html(page), go: follow).id(typeSize)
                     // Side by side, Call takes only what it needs; at the largest text sizes they stack.
                     let stacked = typeSize.isAccessibilitySize
-                    let bar = stacked ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
+                    let bar = stacked ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
                     bar {
                         Link(destination: Shop.tel) { Label("Call", systemImage: "phone.fill") }
                             .buttonStyle(Capsule50(fill: .charcoal))
@@ -76,8 +76,8 @@ struct PageView: View {
                         Button { router.book() } label: { Label("Book a service", systemImage: "calendar") }
                             .buttonStyle(Capsule50(fill: .teal))
                     }
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 10)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
                     .background(Color.white)
                     .overlay(alignment: .top) { Rectangle().fill(Color.surface).frame(height: 1) }
                 }
@@ -89,7 +89,7 @@ struct PageView: View {
                     Text("This page lives on our website.").font(.copy()).foregroundStyle(Color.charcoal)
                     Link("Open the website", destination: Shop.site.appendingPathComponent(path)).buttonStyle(Capsule50(fill: .teal))
                 }
-                .padding(20)
+                .padding(16)
             }
         }
         .background(Color.white)

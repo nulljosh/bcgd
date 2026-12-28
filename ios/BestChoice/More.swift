@@ -28,7 +28,7 @@ struct MoreView: View {
                         .font(.copy(13, relativeTo: .footnote)).foregroundStyle(Color.charcoal)
                         .frame(maxWidth: .infinity)
                 }
-                .padding(20)
+                .padding(16)
             }
         }
         .background(Color.white)
@@ -37,13 +37,13 @@ struct MoreView: View {
     }
 
     private var contact: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 12) {
             Link(destination: Shop.tel) { MoreRow(title: Shop.phoneText, symbol: "phone.fill", detail: "Phone, any time") }.buttonStyle(.plain)
             Link(destination: Shop.mailto) { MoreRow(title: Shop.email, symbol: "envelope.fill", detail: "Email") }.buttonStyle(.plain)
             Link(destination: Shop.maps) { MoreRow(title: "Langley, BC", symbol: "mappin.and.ellipse", detail: "Open in Maps") }.buttonStyle(.plain)
             Button { router.book() } label: { Label("Book a service", systemImage: "calendar") }
                 .buttonStyle(Capsule50(fill: .teal))
-                .padding(.top, 6)
+                .padding(.top, 8)
         }
     }
 
@@ -74,7 +74,7 @@ struct MoreView: View {
     }
 
     private var links: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             Heading("More", size: 26)
             NavigationLink(value: Route.reviews) { MoreRow(title: "Reviews", symbol: "star.fill") }.buttonStyle(.plain)
             ForEach([("About us", "/about-us/", "person.3.fill"), ("Specials", "/specials/", "tag.fill")], id: \.1) { title, path, symbol in
@@ -85,7 +85,7 @@ struct MoreView: View {
             Link(destination: Shop.site.appendingPathComponent("privacy")) { MoreRow(title: "Privacy", symbol: "lock.fill") }.buttonStyle(.plain)
             Link(destination: Shop.site) { MoreRow(title: "Visit the website", symbol: "safari.fill") }.buttonStyle(.plain)
             ForEach(Shop.social, id: \.url) { account in
-                Link(destination: account.url) { MoreRow(title: account.name, symbol: "person.2.fill") }.buttonStyle(.plain)
+                Link(destination: account.url) { MoreRow(title: account.name, symbol: "arrow.up.right.square.fill") }.buttonStyle(.plain)
             }
         }
     }
@@ -115,7 +115,7 @@ struct ReviewsView: View {
                     Link(destination: Shop.yelp) { MoreRow(title: "See us on Yelp", symbol: "globe") }.buttonStyle(.plain)
                     CallAndBook().padding(.top, 8)
                 }
-                .padding(20)
+                .padding(16)
             }
         }
         .background(Color.white)
@@ -127,6 +127,7 @@ struct ReviewsView: View {
 /// His questions and answers, one open at a time: on the homepage and on Contact, as on the site.
 struct Questions: View {
     @State private var open: String?
+    @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -135,7 +136,7 @@ struct Questions: View {
                 let shown = open == item.q
                 VStack(alignment: .leading, spacing: 0) {
                     Button {
-                        withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { open = shown ? nil : item.q }
+                        withAnimation(still ? nil : .easeInOut(duration: 0.2)) { open = shown ? nil : item.q }
                     } label: {
                         HStack(spacing: 12) {
                             Text(item.q).font(.copyBold()).foregroundStyle(Color.deep).multilineTextAlignment(.leading)

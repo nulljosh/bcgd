@@ -21,12 +21,12 @@ struct ServicesView: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(spacing: 10) {
+            LazyVStack(spacing: 12) {
                 ForEach(hits) { hit in
                     NavigationLink(value: Route.service(hit.service.slug)) {
                         HStack(spacing: 12) {
                             RoundIcon(symbol: hit.service.symbol)
-                            VStack(alignment: .leading, spacing: 2) {
+                            VStack(alignment: .leading, spacing: 4) {
                                 Text(hit.service.name).font(.subhead(21)).foregroundStyle(Color.deep).multilineTextAlignment(.leading)
                                 Text(hit.sign ?? hit.service.lead)
                                     .font(.copy(14, relativeTo: .subheadline)).foregroundStyle(Color.charcoal)
@@ -48,7 +48,7 @@ struct ServicesView: View {
                     .padding(.top, 24)
                 }
             }
-            .padding(20)
+            .padding(16)
         }
         .background(Color.white)
         .navigationTitle("Services")
@@ -73,7 +73,7 @@ struct ServiceView: View {
                         VStack(alignment: .leading, spacing: 12) {
                             Heading("Signs you need this", size: 26)
                             ForEach(service.signs, id: \.self) { sign in
-                                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                                HStack(alignment: .firstTextBaseline, spacing: 12) {
                                     Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.teal).accessibilityHidden(true)
                                     Text(sign).font(.copy()).foregroundStyle(Color.charcoal)
                                 }
@@ -89,7 +89,7 @@ struct ServiceView: View {
                                 .buttonStyle(.plain)
                         }
                     }
-                    .padding(20)
+                    .padding(16)
                 }
             }
             .background(Color.white)
@@ -129,7 +129,7 @@ struct AreaView: View {
                         }
                     }
                 }
-                .padding(20)
+                .padding(16)
             }
         }
         .background(Color.white)
@@ -147,7 +147,7 @@ struct MoreRow: View {
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: symbol).font(.body.weight(.semibold)).foregroundStyle(Color.teal).frame(width: 28).accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(.copyBold()).foregroundStyle(Color.deep).multilineTextAlignment(.leading)
                 if let detail { Text(detail).font(.copy(14, relativeTo: .subheadline)).foregroundStyle(Color.charcoal).multilineTextAlignment(.leading) }
             }

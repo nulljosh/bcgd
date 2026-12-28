@@ -28,7 +28,7 @@ struct HomeView: View {
                 jobs.id("jobs")
                 reviews.id("reviews")
                 areas.id("areas")
-                Questions().padding(.horizontal, 20).padding(.bottom, 40).id("questions")
+                Questions().padding(.horizontal, 16).padding(.bottom, 32).id("questions")
                 footer.id("footer")
             }
         }
@@ -41,9 +41,9 @@ struct HomeView: View {
             VStack(alignment: .leading, spacing: 16) {
                 Heading(home.hero.title, size: 40, color: .white)
                 Text(home.hero.sub).font(.copyBold(17)).foregroundStyle(.white)
-                VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: 12) {
                     ForEach(home.hero.bullets, id: \.self) { line in
-                        HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        HStack(alignment: .firstTextBaseline, spacing: 12) {
                             Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.sage).accessibilityHidden(true)
                             Text(line).font(.copy(16)).foregroundStyle(.white)
                         }
@@ -78,8 +78,8 @@ struct HomeView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity)
-        .background(Color.teal.opacity(0.7), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(.white, lineWidth: 2))
+        .background(Color.teal.opacity(0.7), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(.white, lineWidth: 2))
     }
 
     private var lead: some View {
@@ -90,7 +90,7 @@ struct HomeView: View {
                 SitePhoto(path: "Liftmaster-1.webp").scaledToFit().frame(height: 34).accessibilityLabel("LiftMaster")
                 CallAndBook(onDark: true)
             }
-            .padding(20)
+            .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Color.sage)
             SitePhoto(path: home.leadImage)
@@ -111,7 +111,7 @@ struct HomeView: View {
             CallAndBook(onDark: true)
         }
         .padding(.horizontal, 24)
-        .padding(.vertical, 56)
+        .padding(.vertical, 48)
         .frame(maxWidth: .infinity)
         .background(Color.deep)
         .clipShape(Slanted())
@@ -137,7 +137,7 @@ struct HomeView: View {
                 }
             }
         }
-        .padding(.horizontal, 20)
+        .padding(.horizontal, 16)
         .padding(.vertical, 32)
         .background(Color.surface)
     }
@@ -148,14 +148,14 @@ struct HomeView: View {
             CallAndBook()
             VStack(alignment: .leading, spacing: 16) {
                 ForEach(home.steps) { step in
-                    HStack(alignment: .top, spacing: 14) {
+                    HStack(alignment: .top, spacing: 16) {
                         Image(systemName: "checkmark")
                             .font(.body.weight(.bold))
                             .foregroundStyle(Color.teal)
                             .frame(width: 36, height: 36)
                             .background(.white, in: Circle())
                             .accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: 2) {
+                        VStack(alignment: .leading, spacing: 4) {
                             Text(step.title).font(.subhead(23)).foregroundStyle(.white)
                             Text(step.text).font(.copy(15, relativeTo: .subheadline)).foregroundStyle(.white)
                         }
@@ -164,7 +164,7 @@ struct HomeView: View {
                     .accessibilityElement(children: .combine)
                 }
             }
-            .padding(20)
+            .padding(16)
             .background {
                 ZStack {
                     Color.planks
@@ -177,12 +177,12 @@ struct HomeView: View {
             .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.teal, lineWidth: 2))
         }
-        .padding(.horizontal, 20)
+        .padding(.horizontal, 16)
         .padding(.vertical, 32)
     }
 
     private var why: some View {
-        VStack(spacing: 14) {
+        VStack(spacing: 16) {
             Heading("Why Langley Homeowners Choose Us", color: .white, centered: true)
             ForEach(home.why) { point in
                 VStack(spacing: 8) {
@@ -198,7 +198,7 @@ struct HomeView: View {
             }
             CallAndBook(onDark: true)
         }
-        .padding(20)
+        .padding(16)
         .background {
             ZStack {
                 Color.deep
@@ -228,7 +228,7 @@ struct HomeView: View {
             Heading("On the Job", centered: true)
             LazyVGrid(columns: columns, spacing: 16) {
                 ForEach(home.jobs) { job in
-                    VStack(spacing: 6) {
+                    VStack(spacing: 8) {
                         Color.surface
                             .aspectRatio(4 / 3, contentMode: .fit)
                             .overlay { SitePhoto(path: job.image).scaledToFill() }
@@ -241,7 +241,7 @@ struct HomeView: View {
                 }
             }
         }
-        .padding(.horizontal, 20)
+        .padding(.horizontal, 16)
         .padding(.top, 32)
     }
 
@@ -265,8 +265,8 @@ struct HomeView: View {
                 badge("yelp.webp", "Yelp", Shop.yelp)
             }
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 40)
+        .padding(.horizontal, 16)
+        .padding(.top, 32)
     }
 
     private func badge(_ image: String, _ label: String, _ url: URL) -> some View {
@@ -284,8 +284,8 @@ struct HomeView: View {
                 }
             }
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 40)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 32)
     }
 
     private var footer: some View {
@@ -302,7 +302,7 @@ struct HomeView: View {
                         Text(account.name)
                             .font(.copyBold(13, relativeTo: .footnote))
                             .foregroundStyle(Color.deep)
-                            .padding(.horizontal, 14)
+                            .padding(.horizontal, 16)
                             .frame(minHeight: 44)
                             .background(.white, in: Capsule())
                     }
@@ -314,8 +314,8 @@ struct HomeView: View {
                 .font(.copy(12, relativeTo: .caption)).foregroundStyle(.white)
         }
         .multilineTextAlignment(.center)
-        .padding(.horizontal, 20)
-        .padding(.vertical, 40)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 32)
         .frame(maxWidth: .infinity)
         .background(Color.deep)
     }

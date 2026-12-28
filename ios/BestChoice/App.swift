@@ -44,6 +44,9 @@ struct BestChoiceApp: App {
             #if targetEnvironment(macCatalyst)
             .onAppear(perform: phoneSizedWindow)
             #endif
+            #if DEBUG
+            .task { await QATour.run(router) }
+            #endif
         }
     }
 
@@ -126,6 +129,10 @@ struct Stack<Content: View>: View {
         .environment(\.push, { path.append($0) })
         #if DEBUG
         .onAppear { if path.isEmpty, tab == QA.tab ?? .home, let route = QA.open { path = [route] } }
+        .onReceive(NotificationCenter.default.publisher(for: .qaPush)) { note in
+            guard note.userInfo?["tab"] as? Router.Tab == tab else { return }
+            if let route = note.object as? Route { path.append(route) } else { path = [] }
+        }
         #endif
     }
 }
