@@ -235,10 +235,10 @@ his('/contact/', {
 });
 his('/thank-you/', { noindex: true });
 
-// Where his Google ads land. Hidden from search, like his, with the ad line's own
-// number so he can still tell which calls came from ads. The words are his.
+// Where his Google ads land. Hidden from search, like his. The words are his.
+// The old ad-tracking number is gone: it was not his (2026-12-28).
 page({
-  path: '/lp/garage-door-repair-services/', noindex: true, phone: '(604) 256-6841',
+  path: '/lp/garage-door-repair-services/', noindex: true,
   title: 'Fast & Reliable Garage Door Repair in Metro Vancouver | Best Choice Garage Doors',
   description: 'Same-day and 24/7 garage door repair in Metro Vancouver and the Fraser Valley. $20 off springs. Call (604) 240-0180.',
   h1: '#1 Fast, Local Garage Door Repair & Emergency Service',
