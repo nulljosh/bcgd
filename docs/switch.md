@@ -12,4 +12,4 @@ Put it on his existing Hostinger hosting. Don't move the nameservers: his email 
 
 To undo it, move WordPress back.
 
-`/lp/garage-door-repair-services/` is where his Google ads land. It shows the ad line's own number on purpose.
+`/lp/garage-door-repair-services/` is where his Google ads land. It shows the shop's own number; the old ad-tracking number was dropped on 2026-12-28.
