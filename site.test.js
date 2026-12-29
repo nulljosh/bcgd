@@ -24,7 +24,8 @@ test('every address on his site still works on ours', () => {
 
 test('each page has one h1, a title, a description and alt text', () => {
   for (const [f, h] of pages) {
-    if (/^(brand|support)\//.test(f)) continue;
+    // app/web is one page that draws its own screens, a heading each.
+    if (/^(brand|support|app\/web)\//.test(f)) continue;
     assert.equal((h.match(/<h1[ >]/g) || []).length, 1, `${f} h1`);
     assert.match(h, /<title>[^<]+<\/title>/, f);
     assert.match(h, /<meta name="description" content="[^"]+"/, f);
@@ -52,4 +53,28 @@ test('the switch-day build points only at bcgaragedoors.ca and carries his tags'
 
 test('the copy on jaybulb.com carries none of his tags', () => {
   for (const [f, h] of pages) assert.doesNotMatch(h, /googletagmanager/, f);
+});
+
+test('until switch day our homepage points Google at his', () => {
+  const home = (dir) => fs.readFileSync(join(__dirname, dir, 'index.html'), 'utf8');
+  assert.match(home('dist'), /<link rel="canonical" href="https:\/\/bcgaragedoors\.ca\/">/);
+  assert.match(home('dist-switch'), /<link rel="canonical" href="https:\/\/bcgaragedoors\.ca\/">/);
+  assert.doesNotMatch(fs.readFileSync(join(DIST, 'sitemap.xml'), 'utf8'), /<loc>https:\/\/bcgd\.jaybulb\.com\/<\/loc>/);
+});
+
+test('service and area pages carry the shop address', () => {
+  const { services, areas } = { services: require('./data/services.json'), areas: require('./data/areas.json') };
+  for (const f of [...services.map(s => `${s.slug}/index.html`), ...areas.map(a => `service-areas/${a.slug}/index.html`)]) {
+    assert.match(fs.readFileSync(join(DIST, f), 'utf8'), /"streetAddress": ?"20690 40th Ave".*"latitude": ?49\.0747/s, f);
+  }
+});
+
+test('old addresses his WordPress forwards still land on a real page, here and on switch day', () => {
+  const ht = fs.readFileSync(join(__dirname, 'switch.htaccess'), 'utf8');
+  for (const line of fs.readFileSync(join(__dirname, '_redirects'), 'utf8').trim().split('\n')) {
+    const [from, to] = line.split(/\s+/);
+    assert.ok(exists(to), `${from} goes to ${to}, which is missing`);
+    const rule = [...ht.matchAll(/^RewriteRule \^(\S+) (\S+) \[R=30/gm)].find(([, p]) => new RegExp('^' + p).test(from.slice(1)));
+    assert.equal(rule?.[2], to, `${from} in switch.htaccess`);
+  }
 });

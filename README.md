@@ -1,10 +1,8 @@
 <div align="center">
 
-<img src="icon.svg" alt="BC Garage Doors" width="80" />
+<img src="icon.svg" alt="Best Choice Garage Doors" width="80" />
 
 ![License: MIT](https://img.shields.io/badge/license-MIT-1B5959)
-
-[bcgd.jaybulb.com](https://bcgd.jaybulb.com)
 
 </div>
 
@@ -16,6 +14,13 @@ A redesign of [bcgaragedoors.ca](https://bcgaragedoors.ca), the site for Best Ch
 - A page for each of the 15 repairs and 18 areas, plus all 59 blog posts
 - Every address on the current site works here too
 - Plain static HTML, no framework and no packages to install
+- A customer app that calls or books in three steps: iPhone and Mac in `ios/`, Android, Windows and Linux in `app/web/`
+
+## The app
+
+Version 1.1. [Download for Mac](https://github.com/nulljosh/bcgd/releases/latest/download/BestChoice-mac.zip). What changed in each version is in `docs/changelog.md`.
+
+It uses Best Choice Sans, our own blend of the shop's two fonts and Inter (`scripts/blend-font.py`, SIL Open Font License).
 
 ## Build
 
@@ -25,11 +30,14 @@ A redesign of [bcgaragedoors.ca](https://bcgaragedoors.ca), the site for Best Ch
 node build.js                  # build the site into dist/
 node --test                    # build it, then check every link
 python3 scripts/import-wp.py   # pull new posts from the current site
+scripts/release-mac.sh         # signed and notarized Mac app, as a zip
 ```
 
-## Related
+The app: `cd ios && xcodegen`, then open `BestChoice.xcodeproj`.
 
-[Doorstock](https://github.com/nulljosh/doorstock) tracks the stock and jobs, and picks up the bookings made here.
+## The shop app
+
+`shop/` is the stock and jobs app for iPhone and Mac, with a web dashboard. It picks up the bookings made here. The App Store still lists it as Doorstock.
 
 ## License
 

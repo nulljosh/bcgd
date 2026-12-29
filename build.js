@@ -8,7 +8,7 @@
 // ponytail: string slicing, not a template engine. If index.html ever gains a
 // build step of its own, revisit.
 
-import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -32,7 +32,9 @@ const TAGS = LIVE ? `<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.
   <script>function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-QBFJZW8VSF')</script>
   <meta name="google-site-verification" content="rdOGs-nuNUaa12dNhqzukxDfrxuHlgBTXZvTjSaxldE">
   ` : '';
-const index = read('index.html').replaceAll('https://bcgd.jaybulb.com', SITE).replace('<link rel="manifest"', () => `${TAGS}<link rel="manifest"`);
+// Until switch day his homepage is the one Google should show, so ours points at it, like every other page.
+const index = read('index.html').replaceAll('https://bcgd.jaybulb.com', SITE).replace('<link rel="manifest"', () => `${TAGS}<link rel="manifest"`)
+  .replace(`<link rel="canonical" href="${SITE}/">`, `<link rel="canonical" href="${REAL}/">`);
 const services = json('data/services.json');
 const areas = json('data/areas.json');
 const wp = new Map(json('data/wp.json').map(r => [r.path, r]));
@@ -98,7 +100,7 @@ const prose = (body) => body
   // WordPress writes header rows as plain cells.
   .replace(/<table>(<tbody>)?<tr>(.*?)<\/tr>/gs, (_, tb = '', row) => `<table>${tb}<tr>${row.replace(/<td>/g, '<th scope="col">').replace(/<\/td>/g, '</th>')}</tr>`);
 
-const paths = ['/'];
+const paths = LIVE ? ['/'] : [];
 
 // source: this page carries his words, so until the switch Google is told his
 // page is the original and ours never competes with it.
@@ -175,7 +177,11 @@ function his(path, { before = '', after = '', words = true, ...rest } = {}) {
   });
 }
 
-const BUSINESS = { '@type': 'LocalBusiness', '@id': `${SITE}/#business`, name: 'Best Choice Garage Doors', telephone: '+1-604-240-0180' };
+// The shop's details come from the homepage, so an address is only ever written once.
+// The map pin is 40th Ave at 207 St. The one on his own site is 14 km north, so don't copy it.
+const { name, url: home, image: shopPhoto, logo, telephone, email, priceRange, address, geo, openingHoursSpecification, sameAs } =
+  JSON.parse(index.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+const BUSINESS = { '@type': 'LocalBusiness', '@id': `${SITE}/#business`, name, url: home, image: shopPhoto, logo, telephone, email, priceRange, address, geo, openingHoursSpecification, sameAs };
 const serviceLinks = services.map(s => ({ href: `/${s.slug}/`, label: s.name }));
 const areaLinks = areas.map(a => ({ href: `/service-areas/${a.slug}/`, label: a.name.replace(/^the /, '') }));
 const more = (heading, links) => `<div class="sx-more sx-center"><h2>${heading}</h2>${pills(links)}</div>`;
@@ -308,30 +314,81 @@ page({
 });
 
 const today = new Date().toISOString().slice(0, 10);
-// The customer app: a film of it being tested and a few of its screens. It isn't in the
+// The customer app: one film with a cartoon Brian, then how to get it. It isn't in the
 // App Store, so this stays on our copy, out of Google and out of the switch build.
 if (!LIVE) {
   cpSync(join(ROOT, 'app'), join(OUT, 'app'), { recursive: true });
-  const screens = [['home', 'Home'], ['services', 'Services'], ['service', 'A repair, with the signs to look for'], ['book', 'Booking a service'], ['tips', 'Tips'], ['contact', 'Contact']];
+  const MAC = 'https://github.com/nulljosh/bcgd/releases/latest/download/BestChoice-mac.zip';
+  // Turn on once a release carries the zip, so the button never leads nowhere.
+  const MAC_OUT = true;
+  // A new film keeps its name, so a stamp in the address makes browsers fetch it.
+  const media = (f) => `/app/${f}?v=${createHash('sha256').update(readFileSync(join(ROOT, 'app', f))).digest('hex').slice(0, 8)}`;
+  // At most one moving picture per platform, and only once it has been filmed.
+  const gif = (name, alt) => existsSync(join(ROOT, `app/${name}.gif`))
+    ? `<picture><source media="(prefers-reduced-motion: reduce)" srcset="${media(`${name}.jpg`)}"><img src="${media(`${name}.gif`)}" alt="${alt}" loading="lazy"></picture>\n` : '';
+  const card = (id, name, pic, alt, steps) => `<details class="ap-card" id="${id}"><summary>${name}</summary><div class="ap-in"><p>${steps}</p>${gif(pic, alt)}</div></details>`;
   page({
     path: '/app/', noindex: true,
-    title: 'Best Choice iPhone app | Best Choice Garage Doors',
-    description: 'The Best Choice Garage Doors iPhone app: book a repair, call any time and read garage door tips.',
-    h1: 'The Best Choice iPhone App',
-    lead: 'Book a repair, call any time and read the tips. Not in the App Store yet.',
-    body: `<div class="sx-center">
-<h2>Watch it being tested</h2>
-<p>Every screen, filmed with the app running on a Mac. The customer is made up.</p>
-<video controls autoplay muted loop playsinline preload="metadata" poster="/app/home.jpg" width="590" height="1182" style="width:min(100%,340px);height:auto;border-radius:28px;border:2px solid #1B5959">
-<source src="/app/tour.mp4" type="video/mp4">
-</video><script>if (matchMedia('(prefers-reduced-motion: reduce)').matches) { const v = document.querySelector('video'); v.removeAttribute('autoplay'); v.pause(); }</script>
+    title: 'Get our app | Best Choice Garage Doors',
+    description: 'Call or book a garage door repair in three steps, on your phone or computer.',
+    h1: 'Get our app',
+    lead: 'Book a garage door repair in three steps.',
+    eyebrow: `<div class="ap-go"><a class="sx-btn sx-btn--book" id="ap-main" href="/app/web/">Open the app</a><p><a id="ap-alt" href="/contact/">Or book on our website</a></p></div>`,
+    body: `<style>
+.scroll-top-btn, .sx-subhero .breadcrumb, .sx-subhero .sx-btns { display: none !important; }
+.sx-subhero { background: var(--bc-teal) !important; padding: 40px 0 !important; min-height: 0; clip-path: none; text-align: center; }
+.sx-subhero::before { display: none; }
+.sx-subhero h1, .sx-subhero p { text-shadow: none; text-align: center; max-width: none; margin-left: auto; margin-right: auto; }
+.ap-go { margin-top: 24px; }
+.ap-go p { margin: 12px 0 0; }
+.ap-go p a { color: #fff; display: inline-block; padding: 8px; }
+#ap-main { background: #fff; color: var(--bc-teal); text-transform: none; height: 56px; justify-content: center; min-width: 280px; }
+.ap { max-width: 800px; margin: 0 auto; }
+.ap h2 { font-size: 28px; margin: 0 0 16px; text-align: center; }
+.ap video { display: block; width: 100%; height: auto; border-radius: 16px; }
+.ap-get { margin-top: 56px; }
+.ap-card { background: var(--bc-surface); border-radius: 16px; margin-bottom: 12px; }
+.ap-card summary { font: 700 22px/1.25 'Choice Display', sans-serif; color: var(--bc-teal); padding: 20px 24px; cursor: pointer; }
+.ap-in { display: flex; gap: 24px; align-items: center; justify-content: space-between; padding: 0 24px 24px; }
+.ap .ap-in p { margin: 0; line-height: 1.6; font-size: 18px; }
+.ap-in picture { flex: none; }
+.ap-in img { display: block; width: 220px; height: auto; border-radius: 12px; border: 1px solid var(--bc-sage); }
+#ap-mac img, #ap-pc img { width: 400px; }
+@media (max-width: 640px) {
+  .ap-get { margin-top: 40px; }
+  .ap-in { flex-direction: column; align-items: stretch; }
+  .ap-in img, #ap-mac img, #ap-pc img { width: 100%; max-width: 300px; margin: 0 auto; }
+  #ap-main { width: 100%; min-width: 0; }
+}
+</style>
+<div class="ap">
+<h2>Watch how to book (30 seconds)</h2>
+<video controls playsinline preload="metadata" poster="${media('trailer.jpg')}" width="1280" height="720" aria-label="With sound. A cartoon of Brian explains how to book: press Book a visit, tap what is wrong, type your name and phone number, press Send.">
+<source src="${media('trailer.mp4')}" type="video/mp4">
+</video>
+<div class="ap-get">
+<h2>Keep it on your phone or computer</h2>
+${card('ap-iphone', 'iPhone and iPad', 'iphone', 'Booking a visit in the app, at iPhone size', 'Open the app in Safari. Tap Share (on newer iPhones it is under the three dots), then Add to Home Screen.')}
+${card('ap-android', 'Android', 'android', 'Booking a visit in the app, at Android phone size', 'Open the app in Chrome. Tap Install.')}
+${card('ap-mac', 'Mac', 'mac', 'Booking a made-up visit on a Mac', MAC_OUT ? `<a href="${MAC}">Download for Mac</a>, open the zip and drag Best Choice into Applications.` : 'Open the app in Chrome. Press Install.')}
+${card('ap-pc', 'Windows and Linux', 'pc', 'Booking a visit in the app, at computer size', 'Open the app in Chrome or Edge. Click Install.')}
 </div>
-<div class="sx-center">
-<h2>The screens</h2>
-<div style="display:flex;flex-wrap:wrap;gap:16px;justify-content:center;max-width:800px;margin:0 auto">
-${screens.map(([file, alt]) => `<img src="/app/${file}.jpg" alt="${alt}" loading="lazy" width="590" height="1182" style="width:min(42vw,240px);height:auto;border-radius:20px;border:1px solid #8DA6A6">`).join('\n')}
 </div>
-</div>`,
+<script>
+(() => {
+  const ua = navigator.userAgent;
+  const touchMac = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1;
+  const id = /iPhone|iPad/.test(ua) || touchMac ? 'ap-iphone' : /Android/.test(ua) ? 'ap-android' : /Macintosh/.test(ua) ? 'ap-mac' : 'ap-pc';
+  const mine = document.getElementById(id);
+  mine.open = true;
+  mine.parentNode.insertBefore(mine, mine.parentNode.querySelector('.ap-card'));
+  if (id === 'ap-mac' && ${MAC_OUT}) {
+    const main = document.getElementById('ap-main'), alt = document.getElementById('ap-alt');
+    main.href = '${MAC}'; main.textContent = 'Download for Mac';
+    alt.href = '/app/web/'; alt.textContent = 'Or use it in your browser';
+  }
+})();
+</script>`,
   });
 }
 

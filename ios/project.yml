@@ -1,0 +1,55 @@
+name: BestChoice
+options:
+  bundleIdPrefix: com.joshuatrommel
+  projectFormat: xcode15_0
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    DEVELOPMENT_TEAM: QMM486NPYC
+targets:
+  BestChoice:
+    type: application
+    platform: iOS
+    sources:
+      - BestChoice
+    settings:
+      base:
+        PRODUCT_NAME: BestChoice
+        PRODUCT_BUNDLE_IDENTIFIER: com.joshuatrommel.bestchoice
+        CODE_SIGN_STYLE: Automatic
+        MARKETING_VERSION: "1.1"
+        CURRENT_PROJECT_VERSION: 5
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Best Choice
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.lifestyle
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        # The website is light only; keep the launch screen and keyboard light too.
+        INFOPLIST_KEY_UIUserInterfaceStyle: Light
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        TARGETED_DEVICE_FAMILY: 1
+        # Also builds as a window on a Mac (Mac Catalyst). 6 is the Mac's own size: as an iPad (2) everything shrinks to 77%.
+        "TARGETED_DEVICE_FAMILY[sdk=macosx*]": "2,6"
+        SUPPORTS_MACCATALYST: YES
+  BestChoiceUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: BestChoice
+    settings:
+      base:
+        PRODUCT_NAME: BestChoiceUITests
+        TEST_TARGET_NAME: BestChoice
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  BestChoice:
+    build:
+      targets: {BestChoice: all, BestChoiceUITests: [test]}
+    test:
+      targets: [BestChoiceUITests]
+    archive:
+      config: Release
