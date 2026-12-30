@@ -28,11 +28,11 @@ struct RootView: View {
     @Environment(Account.self) private var account
 
     private let sections = [
-        ("Today", "sun.max"),
-        ("Dashboard", "square.grid.2x2"),
-        ("Inventory", "shippingbox"),
-        ("Jobs", "list.clipboard"),
-        ("Settings", "gearshape"),
+        ("Today", "calendar"),
+        ("Dashboard", "chart.bar.fill"),
+        ("Inventory", "shippingbox.fill"),
+        ("Jobs", "wrench.and.screwdriver.fill"),
+        ("Settings", "gearshape.fill"),
     ]
 
     var body: some View {
@@ -62,17 +62,17 @@ struct RootView: View {
             ForEach(sections.indices, id: \.self) { i in
                 let on = selectedTab == i
                 Button { selectedTab = i } label: {
-                    VStack(spacing: 4) {
-                        Image(systemName: sections[i].1).font(.title3)
-                        Text(sections[i].0).font(.caption.weight(.medium))
-                    }
-                    .frame(width: 80, height: 48)
+                    Image(systemName: sections[i].1)
+                        .font(.title2)
+                        .frame(width: 64, height: 48)
                     .foregroundStyle(on ? Color.doorstock : Color.secondary)
                     .background(on ? Color.doorstock.opacity(0.12) : Color.clear, in: Capsule())
                     .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
                 .keyboardShortcut(KeyEquivalent(Character("\(i + 1)")), modifiers: .command)
+                .help(sections[i].0)
+                .accessibilityLabel(sections[i].0)
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
         }

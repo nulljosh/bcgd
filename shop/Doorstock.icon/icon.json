@@ -22,13 +22,67 @@
     {
       "layers": [
         {
-          "glass": false,
-          "image-name": "icon.png",
-          "name": "icon"
+          "glass": true,
+          "image-name": "roof.svg",
+          "name": "roof"
         }
       ],
       "shadow": {
-        "kind": "none",
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "specular": true,
+      "translucency": {
+        "enabled": false,
+        "value": 0
+      }
+    },
+    {
+      "layers": [
+        {
+          "glass": true,
+          "image-name": "door.svg",
+          "name": "door"
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "specular": true,
+      "translucency": {
+        "enabled": false,
+        "value": 0
+      }
+    },
+    {
+      "layers": [
+        {
+          "glass": true,
+          "image-name": "box.svg",
+          "name": "box"
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.4
+      },
+      "specular": true,
+      "translucency": {
+        "enabled": false,
+        "value": 0
+      }
+    },
+    {
+      "layers": [
+        {
+          "glass": false,
+          "image-name": "inside.svg",
+          "name": "inside"
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
         "opacity": 0
       },
       "specular": false,
