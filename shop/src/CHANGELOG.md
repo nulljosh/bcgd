@@ -1,7 +1,9 @@
 # Changelog
 
-## Unreleased
+## [Doorstock 4.0] - 2026-12-30
 
+- New layered icon
+- Mac: the bottom bar is icons only, with clearer pictures
 - Doorstock 4.0: assign a job to a crew member from the job page; it sorts first on their Today tab and shows their name on the card
 - Doorstock 3.0 (ships inside 4.0): a Today tab with the day's jobs in order, a Route in Maps button on each, and the parts to load with shortages flagged
 
