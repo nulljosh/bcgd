@@ -47,5 +47,19 @@ struct TodayView: View {
             .navigationTitle("Today")
             .navigationDestination(for: UUID.self) { JobDetailView(jobID: $0) }
         }
+        #if os(iOS)
+        .onChange(of: watchRows, initial: true) { _, rows in
+            let jobs = store.todayRoute.count
+            WatchLink.shared.send(summary: jobs == 0 ? "Nothing scheduled today" : jobs == 1 ? "1 job today" : "\(jobs) jobs today", rows: rows)
+        }
+        #endif
     }
+
+    #if os(iOS)
+    /// The watch gets the route in order, then what to load.
+    private var watchRows: [[String: String]] {
+        store.todayRoute.map { ["title": $0.customer, "detail": [$0.scheduled?.formatted(date: .omitted, time: .shortened), $0.address].compactMap { $0 }.joined(separator: " · "), "body": [$0.address, $0.detail].filter { !$0.isEmpty }.joined(separator: "\n\n")] }
+            + store.todayNeeds.map { ["title": $0.part.name, "detail": "need \($0.needed), have \($0.part.quantity)"] }
+    }
+    #endif
 }
