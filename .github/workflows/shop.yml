@@ -40,7 +40,7 @@ jobs:
         # The Icon Composer icon needs a newer Xcode than this runner's default, so build without it.
         run: |
           cd src/ios
-          xcodebuild build -quiet -project BCGD.xcodeproj -target BCGD -sdk iphonesimulator -configuration Debug SYMROOT="$PWD/build" COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGNING_ALLOWED=NO ASSETCATALOG_COMPILER_APPICON_NAME= > build.log 2>&1 || { grep -E 'error:' build.log | sort -u | head -30; tail -5 build.log; exit 1; }
+          xcodebuild build -quiet -project BCGD.xcodeproj -scheme BCGD -destination 'generic/platform=iOS Simulator' -configuration Debug SYMROOT="$PWD/build" COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGNING_ALLOWED=NO ASSETCATALOG_COMPILER_APPICON_NAME= > build.log 2>&1 || { grep -E 'error:' build.log | sort -u | head -30; tail -5 build.log; exit 1; }
       - name: Build the Mac app
         run: |
           cd src/macos
@@ -70,7 +70,7 @@ jobs:
         run: |
           export DEVELOPER_DIR="$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)/Contents/Developer"
           cd src/ios
-          xcodebuild build -quiet -project BCGD.xcodeproj -target BCGD -sdk iphoneos -configuration Release SYMROOT="$PWD/store" COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGNING_ALLOWED=NO > store.log 2>&1 || { grep -E 'error:' store.log | sort -u | head -30; tail -5 store.log; exit 1; }
+          xcodebuild build -quiet -project BCGD.xcodeproj -scheme BCGD -destination 'generic/platform=iOS' -configuration Release SYMROOT="$PWD/store" COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGNING_ALLOWED=NO > store.log 2>&1 || { grep -E 'error:' store.log | sort -u | head -30; tail -5 store.log; exit 1; }
           ditto -c -k --keepParent store/Release-iphoneos/BCGD.app "$GITHUB_WORKSPACE/BCGD-unsigned.zip"
       - uses: actions/upload-artifact@v4
         with:
