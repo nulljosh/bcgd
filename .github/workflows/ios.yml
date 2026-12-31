@@ -47,14 +47,19 @@ jobs:
       - name: Tour
         run: |
           mkdir -p shots
-          NSUnbufferedIO=YES TEST_RUNNER_SHOTS="$PWD/shots" xcodebuild test-without-building -scheme BestChoice -destination "platform=iOS Simulator,id=$D" -derivedDataPath build > test.log 2>&1 & T=$!
-          # Film the walk-through only, not the minutes of installing before it.
-          while kill -0 $T 2>/dev/null && ! grep -q "testTour\]' started" test.log; do sleep 1; done
-          xcrun simctl io "$D" recordVideo --codec=h264 --force "$PWD/tour.mp4" & REC=$!
-          while kill -0 $T 2>/dev/null && ! grep -qE "testTour\]' (passed|failed)" test.log; do sleep 1; done
-          # An interrupt, not a kill: the recorder has to finish writing the file.
-          kill -INT $REC 2>/dev/null || true; wait $REC 2>/dev/null || true
-          wait $T || F=1
+          # A busy Intel Mac now and then kills the test runner before it connects. Nothing ran, so one more go.
+          for go in 1 2; do
+            F=
+            NSUnbufferedIO=YES TEST_RUNNER_SHOTS="$PWD/shots" xcodebuild test-without-building -scheme BestChoice -destination "platform=iOS Simulator,id=$D" -derivedDataPath build > test.log 2>&1 & T=$!
+            # Film the walk-through only, not the minutes of installing before it.
+            while kill -0 $T 2>/dev/null && ! grep -q "testTour\]' started" test.log; do sleep 1; done
+            xcrun simctl io "$D" recordVideo --codec=h264 --force "$PWD/tour.mp4" & REC=$!
+            while kill -0 $T 2>/dev/null && ! grep -qE "testTour\]' (passed|failed)" test.log; do sleep 1; done
+            # An interrupt, not a kill: the recorder has to finish writing the file.
+            kill -INT $REC 2>/dev/null || true; wait $REC 2>/dev/null || true
+            wait $T || F=1
+            grep -q 'never finished bootstrapping' test.log || break
+          done
           grep -E '^QA |error:|Test Case.*(passed|failed)' test.log | sort -u | head -80
           ls shots | wc -l
           cp ~/Library/Logs/DiagnosticReports/BestChoice*.ips shots/ 2>/dev/null || true
