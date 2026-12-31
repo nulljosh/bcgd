@@ -45,4 +45,4 @@ Free plan, Avatar IV from `video/brian-start.jpg`, stock voice Hale. Joshua's gr
 - Carousel as a video.
 
 ## Ingested 2026-11-14
-- [ ] (Note "Bcgd socials") Our posts are too mono style, they all just have the logo and content. Change it up more. Joshua asks: what do you suggest? Instagram grid: ~/Documents/Code/notes/attachments/2026-11-14/bcgd-socials-1.png
+- [ ] (Note "Bcgd socials") Our posts are too mono style, they all just have the logo and content. Change it up more. Joshua asks: what do you suggest? Instagram grid: ~/Documents/Code/brain/attachments/2026-11-14/bcgd-socials-1.png

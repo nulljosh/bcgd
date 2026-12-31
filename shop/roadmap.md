@@ -56,7 +56,7 @@ No Apple reply since 08-28. Posted a follow-up (message `d6687f5f-9192-41b8-b347
 ## Blocked on Joshua, file the 4.3(a) appeal (needs a browser)
 
 Resolution Center is web-only; `asc web review` is read-only, so there is no CLI path.
-Reply text is written and verified: `~/Documents/Code/notes/appeal-4-3-spam.md`. Paste it by hand at
+Reply text is written and verified: `~/Documents/Code/brain/notes/appeal-4-3-spam.md`. Paste it by hand at
 appstoreconnect.com. Order: Talli first (strongest, 3.5.7 through 3.5.12 were each
 approved, 3.5.13 is maintenance only), then Curvely, then Doorstock (answer 3.2's
 numbered questions literally as well).
@@ -312,7 +312,7 @@ Two gotchas hit on the way, both worth remembering:
   - **Doorstock has never shipped on iOS**; macOS 1.0 remains READY_FOR_SALE as BC Garage Doors and is unaffected (the de-brand was iOS-only, deliberately, to preserve the approved macOS listing).
   - [ ] (11-01: c26a1e13 was submitted 2026-10-28 and shows WAITING_FOR_REVIEW on iOS; a new empty Mac draft efeabd73 sits in READY_FOR_REVIEW, same cleanup applies) A stray submission `c26a1e13-bcc4-4a08-9f80-d2421e7c35ea` is sitting in READY_FOR_REVIEW with no submitted date, an API-started draft. Drafts are not cancellable via CLI; delete it in the ASC dashboard before any future submit.
   - **This is not a per-app content problem, do not fix code and do not resubmit.** Apple's letter is byte-identical boilerplate across all five with no named comparison app. Resubmitting the same build will fail again and adds to the pattern.
-  - **The appeal draft is at `~/Documents/Code/notes/appeal-4-3-spam.md` (repo root, 113 lines), NOT at `<repo>/~/Documents/Code/notes/appeal-4-3-spam.md`.** Several roadmap lines point at the per-repo path; that file does not exist in any of the five repos. Fix the pointer, do not write a second draft.
+  - **The appeal draft is at `~/Documents/Code/brain/notes/appeal-4-3-spam.md` (repo root, 113 lines), NOT at `<repo>/~/Documents/Code/brain/notes/appeal-4-3-spam.md`.** Several roadmap lines point at the per-repo path; that file does not exist in any of the five repos. Fix the pointer, do not write a second draft.
   - **Status: DRAFTED, NOT FILED.** Filing is Resolution Center, which is browser-only (`asc web review` is read-only). Blocked on Joshua. Reply order in the draft is Talli, Curvely, Doorstock; hold Sparkjar and NYC Survive.
   - Verified via API 2026-08-27: submission is UNRESOLVED_ISSUES with a single appStoreVersion item REJECTED, no phantom-IAP item, so the "mislabeled inAppPurchaseVersion" trap does not apply. `asc validate` and `asc review doctor` are otherwise clean, confirming this is a guideline call and not a readiness gap.
 - [ ] native (kmp) port — sibling apps have one, this doesn't (project-sync 2026-09-05)
